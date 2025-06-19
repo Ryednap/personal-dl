@@ -1,15 +1,13 @@
-import argparse
 import torchvision
 import torch
 from tqdm import tqdm
-import torch.optim as optim
-from torch.optim.lr_scheduler import CyclicLR
+import random
+import numpy as np
 import lightning as L
 from torch.utils.data import DataLoader
 import pickle
 import matplotlib.pyplot as plt
 
-from cifar10 import CIFAR10QuickModel
 import config
 
 
@@ -65,22 +63,22 @@ def train(
                 if scheduler:
                     scheduler.step()
 
-                val_loss, val_acc = eval(model, test_loader)
-                lr = optimizer.param_groups[0]["lr"]
-                lr_history.append(lr)
-                val_loss_history.append(val_loss)
-                val_accuracy_history.append(val_acc)
+                if total_iters % eval_iters == 0:
+                    val_loss, val_acc = eval(model, test_loader)
+                    lr = optimizer.param_groups[0]["lr"]
+                    lr_history.append(lr)
+                    val_loss_history.append(val_loss)
+                    val_accuracy_history.append(val_acc)
 
                 pbar.update(1)
                 pbar.set_postfix(
                     {
                         "train_loss": loss.item(),
-                        "val_loss": val_loss,
-                        "val_acc": val_acc,
-                        "lr": lr,
+                        "val_loss": val_loss_history[-1],
+                        "val_acc": val_accuracy_history[-1],
+                        "lr": lr_history[-1],
                     }
                 )
-
                 total_iters += 1
 
     return {
@@ -116,99 +114,33 @@ def plot(result):
     plt.show()
 
 
-def main():
-    print(f"Using device: {config.device}")
-    parser = argparse.ArgumentParser(
-        description="Train a model with cyclical learning rates"
-    )
-    parser.add_argument(
-        "--base-lr", type=float, default=config.base_lr, help="Base learning rate"
-    )
-    parser.add_argument(
-        "--momentum",
-        type=float,
-        default=config.momentum,
-        help="Momentum for Nesterov optimizer",
-    )
-    parser.add_argument(
-        "--weight-decay", type=float, default=config.weight_decay, help="Weight decay"
-    )
-    parser.add_argument(
-        "--max-iter",
-        type=int,
-        default=config.max_iter,
-        help="Maximum number of iterations",
-    )
-    parser.add_argument(
-        "--batch-size",
-        type=int,
-        default=config.batch_size,
-        help="Batch size for training",
-    )
-    parser.add_argument(
-        "--max-lr",
-        type=float,
-        default=config.max_lr,
-        help="Maximum learning rate for cyclical learning rates",
-    )
-    parser.add_argument(
-        "--step-size",
-        type=int,
-        default=config.step_size,
-        help="Step size for cyclical learning rates",
-    )
-    parser.add_argument(
-        "--optimizer",
-        type=str,
-        choices=["nesterov", "adamw"],
-        help="Optimizer to use",
-    )
-    parser.add_argument(
-        "--lr-policy",
-        type=str,
-        choices=["triangular", "fixed"],
-        help="Learning rate policy to use",
-    )
+def seed_everything(seed: int):
+    """
+    Set random seed for reproducibility.
+    Args:
+        seed (int): The seed value to set.
+    """
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    np.random.seed(seed)
+    random.seed(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    L.seed_everything(seed)
 
-    args = parser.parse_args()
-    model = CIFAR10QuickModel()
 
-    match args.optimizer:
-        case "nesterov":
-            optimizer = optim.SGD(
-                model.parameters(),
-                lr=args.base_lr,
-                momentum=args.momentum,
-                weight_decay=args.weight_decay,
-            )
-        case "adamw":
-            optimizer = optim.AdamW(
-                model.parameters(),
-                lr=args.base_lr,
-                weight_decay=args.weight_decay,
-            )
-        case _:
-            raise ValueError(f"Unknown optimizer: {args.optimizer}")
-
-    match args.lr_policy:
-        case "triangular":
-            scheduler = CyclicLR(
-                optimizer,
-                base_lr=args.base_lr,
-                max_lr=args.max_lr,
-                step_size_up=args.step_size,
-                mode="triangular",
-            )
-        case "fixed":
-            scheduler = None
-        case _:
-            raise ValueError(f"Unknown learning rate policy: {args.lr_policy}")
-
+def get_train_test_loaders(batch_size: int):
     train_dataset = torchvision.datasets.CIFAR10(
         root="./data",
         train=True,
         download=True,
-        transform=torchvision.transforms.ToTensor(),
+        transform=torchvision.transforms.Compose(
+            [
+                torchvision.transforms.RandomHorizontalFlip(),
+                torchvision.transforms.RandomVerticalFlip(),
+                torchvision.transforms.ToTensor(),
+            ]
+        ),
     )
     test_dataset = torchvision.datasets.CIFAR10(
         root="./data",
@@ -219,21 +151,36 @@ def main():
 
     train_loader = DataLoader(
         train_dataset,
-        batch_size=args.batch_size,
+        batch_size=batch_size,
         shuffle=True,
         num_workers=16,
         pin_memory=True if config.device == "cuda" else False,
         drop_last=True,
-        prefetch_factor=args.batch_size * 4,
+        prefetch_factor=batch_size * 4,
     )
     test_loader = DataLoader(
         test_dataset,
-        batch_size=args.batch_size * 3,
+        batch_size=batch_size * 3,
         shuffle=False,
         num_workers=12,
         pin_memory=True if config.device == "cuda" else False,
         persistent_workers=True,
     )
+
+    return train_loader, test_loader
+
+
+def trainer(
+    model,
+    batch_size,
+    optimizer,
+    scheduler,
+    max_iters,
+    eval_iters,
+    experiment_name,
+):
+    model = model.to(config.device)
+    train_loader, test_loader = get_train_test_loaders(batch_size)
 
     model = model.to(config.device)
 
@@ -243,15 +190,15 @@ def main():
         test_loader,
         optimizer,
         scheduler,
-        args.max_iter,
+        max_iter=max_iters,
+        eval_iters=eval_iters,
     )
 
     # Save the result to a file
-    with open("result.pkl", "wb") as f:
+    with open(f"{experiment_name}_result.pkl", "wb") as f:
         pickle.dump(result, f)
 
+    max_accuracy = max(result["val_accuracy_history"])
+    max_accuracy_iter = result["val_accuracy_history"].index(max_accuracy)
+    print(f"Max accuracy: {max_accuracy:.4f} at iteration {max_accuracy_iter}")
     plot(result)
-
-
-if __name__ == "__main__":
-    main()

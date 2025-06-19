@@ -1,6 +1,8 @@
 # base learning rate for all experiments and all types of schedulers
 import torch
+from dataclasses import dataclass
 
+seed = 56
 
 base_lr = 0.001
 
