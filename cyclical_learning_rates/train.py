@@ -131,7 +131,7 @@ def seed_everything(seed: int):
 
 def get_train_test_loaders(batch_size: int):
     train_dataset = torchvision.datasets.CIFAR10(
-        root="./data",
+        root="../data",
         train=True,
         download=True,
         transform=torchvision.transforms.Compose(
@@ -143,7 +143,7 @@ def get_train_test_loaders(batch_size: int):
         ),
     )
     test_dataset = torchvision.datasets.CIFAR10(
-        root="./data",
+        root="../data",
         train=False,
         download=True,
         transform=torchvision.transforms.ToTensor(),

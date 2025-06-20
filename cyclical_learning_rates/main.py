@@ -3,7 +3,7 @@ import torch.optim as optim
 from torchvision.models import AlexNet
 
 from cifar10 import CIFAR10QuickModel
-from schedulers import get_cyclic_scheduler, get_sota_scheduler
+from schedulers import get_cyclic_scheduler, get_sota_scheduler, get_sota_scheduler2
 import config
 import click
 
@@ -27,8 +27,6 @@ def get_optimizer(model, args):
         )
     else:
         raise ValueError(f"Unsupported optimizer: {args['optimizer']}")
-    
-
 
 
 @click.group()
@@ -202,6 +200,87 @@ def sota_experiment(
         max_iters=args["max_iters"],
         eval_iters=args["eval_iters"],
         experiment_name="sota_experiment",
+    )
+
+
+@cli.command("sota2")
+@click.option(
+    "--num-cycles",
+    type=int,
+    help="Number of cycles for the cyclic learning rate scheduler.",
+)
+@click.option(
+    "--cycle-step-size",
+    type=int,
+    help="Step size for each cycle in the cyclic learning rate scheduler.",
+)
+@click.option(
+    "--warmup-iters",
+    default=0,
+    type=int,
+    help="Number of iterations for linear warmup phase.",
+)
+@click.option(
+    "--constant-iters",
+    default=0,
+    type=int,
+    help="Number of iterations for constant LR phase after warmup.",
+)
+@click.option(
+    "--exp-gamma",
+    default=0.9996,
+    type=float,
+    help="Decay factor for exponential LR phase.",
+)
+@click.pass_context
+def sota2_experiment(
+    ctx: click.core.Context,
+    num_cycles: int,
+    cycle_step_size: int,
+    warmup_iters: int,
+    constant_iters: int,
+    exp_gamma: float,
+):
+    """
+    Run the SOTA2 learning rate scheduler experiment.
+    """
+    args = ctx.obj
+    args.update(
+        {
+            "num_cycles": num_cycles,
+            "cycle_step_size": cycle_step_size,
+            "warmup_iters": warmup_iters,
+            "constant_iters": constant_iters,
+            "exp_gamma": exp_gamma,
+        }
+    )
+    click.secho(
+        f"\nSOTA2::\nTraining parameters: {json.dumps(args, indent=2)}",
+        fg="red",
+        bold=True,
+        color=True,
+    )
+
+    model = CIFAR10QuickModel()
+    optimizer = get_optimizer(model, args)
+    scheduler = get_sota_scheduler2(
+        optimizer=optimizer,
+        max_iters=args["max_iters"],
+        num_cycles=args["num_cycles"],
+        cycle_step_size=args["cycle_step_size"],
+        warmup_iters=args["warmup_iters"],
+        constant_iters=args["constant_iters"],
+        exp_gamma=args["exp_gamma"],
+    )
+
+    trainer(
+        model=model,
+        batch_size=args["batch_size"],
+        optimizer=optimizer,
+        scheduler=scheduler,
+        max_iters=args["max_iters"],
+        eval_iters=args["eval_iters"],
+        experiment_name="sota2_experiment",
     )
 
 
