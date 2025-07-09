@@ -1,0 +1,68 @@
+import os
+import torch
+import cv2
+from types import SimpleNamespace
+from monai import transforms as mt
+
+
+# cv2.setNumThreads(0)
+cfg = SimpleNamespace()
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+cfg.seed = 73
+cfg.deterministic = False
+cfg.data_dir = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "../brain_tumor_dataset"
+)
+cfg.disable_tqdm = False
+
+
+cfg.patch_size = (224, 224)
+cfg.val_patch_size = (256, 256)
+cfg.batch_size = 4
+cfg.sub_batch_size = 4  # effective batch size becomes 16
+cfg.num_workers = 0
+cfg.lr = 0.002
+cfg.optimizer = "adamw"
+cfg.weight_decay = 1e-4
+cfg.max_iters = 36400
+cfg.warmup_iters = 3640  # 10% of max_iters
+cfg.constant_iters = 7280
+cfg.exp_gamma = 0.9998
+cfg.val_interval = 910
+
+cfg.model_save_path = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "../model_cache/"
+)
+cfg.prediction_save_path = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "../predictions/"
+)
+
+
+cfg.static_transforms = mt.Compose(
+    [
+        mt.EnsureChannelFirstd(keys=["image", "label"], channel_dim="no_channel"),
+        mt.ScaleIntensityd(keys=["image", "label"]),
+    ]
+)
+
+cfg.train_aug = mt.Compose(
+    [
+        mt.ToDeviced(keys=["image", "label"], device=device),
+        mt.RandCropByPosNegLabeld(
+            keys=["image", "label"],
+            label_key="label",
+            spatial_size=cfg.patch_size,
+            pos=1.0,
+            neg=0.50,
+            num_samples=cfg.sub_batch_size,
+        ),
+        mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
+        mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
+        mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
+    ]
+)
+
+cfg.post_trans = mt.Compose(
+    [mt.Activations(sigmoid=True), mt.AsDiscrete(threshold=0.5)]
+)
