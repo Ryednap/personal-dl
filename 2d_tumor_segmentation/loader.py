@@ -35,7 +35,9 @@ class CustomDataset(Dataset):
             if self.annots[idx]["category_id"] == 2
         ]
         self.data = md.CacheDataset(
-            data, transform=cfg.static_transforms, num_workers=2
+            data,
+            transform=cfg.static_transforms,
+            copy_cache=False,
         )
 
     def load_one(self, idx: int):
@@ -66,7 +68,7 @@ class TrainDataset(CustomDataset):
 
     def __init__(self, cfg, annot_json, aug, mode="train"):
         super().__init__(cfg, annot_json, aug, mode)
-        self.monai_ds = md.CacheDataset(data=self.data, transform=aug, num_workers=2)
+        self.monai_ds = md.CacheDataset(data=self.data, transform=aug, copy_cache=False)
 
     def __len__(self):
         return len(self.monai_ds)
@@ -89,7 +91,11 @@ class ValidDataset(CustomDataset):
 
     def __init__(self, cfg, annot_json, aug, mode="valid"):
         super().__init__(cfg, annot_json, aug, mode)
-        self.monai_ds = md.CacheDataset(data=self.data, transform=aug)
+        self.monai_ds = md.CacheDataset(
+            data=self.data,
+            transform=aug,
+            copy_cache=False,
+        )
 
     def __len__(self):
         return len(self.monai_ds)

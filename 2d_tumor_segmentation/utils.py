@@ -3,7 +3,6 @@ import torch
 import numpy as np
 import torch.optim as optim
 from torch.utils.data import DataLoader
-from monai.data import ThreadDataLoader
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
 from pytorch_toolbelt.optimization.lr_schedules import GradualWarmupScheduler
 from loader import TrainDataset, ValidDataset, TestDataset, collate_fn
@@ -38,13 +37,15 @@ def _get_train_loader(cfg, annot_json):
         aug=cfg.train_aug,
         mode="train",
     )
-    return ThreadDataLoader(
+    return DataLoader(
         dataset,
         batch_size=cfg.batch_size,
         shuffle=True,
         num_workers=0,
         collate_fn=collate_fn,
         drop_last=True,
+        # buffer_size=cfg.batch_size * 2,
+        # use_thread_workers=True,
     )
 
 
@@ -55,7 +56,7 @@ def _get_valid_loader(cfg, annot_json):
         aug=None,
         mode="valid",
     )
-    return ThreadDataLoader(
+    return DataLoader(
         dataset,
         batch_size=cfg.batch_size * 2,
         shuffle=False,
