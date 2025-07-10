@@ -3,8 +3,10 @@ import wandb
 from wandb.sdk.wandb_run import Run
 import matplotlib.pyplot as plt
 
-plt.switch_backend("TkAgg")
-
+try:
+    plt.switch_backend("TkAgg")
+except Exception:
+    print("Can't switch to TkAgg")
 
 def visualize_batch_predictions_wandb(
     run: Run,

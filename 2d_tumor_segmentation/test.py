@@ -13,7 +13,10 @@ from monai.utils.enums import BlendMode
 
 import utils
 
-plt.switch_backend("TkAgg")
+try:
+    plt.switch_backend("TkAgg")
+except Exception:
+    print("Can't switch to TkAgg")
 
 
 def test(cfg):
