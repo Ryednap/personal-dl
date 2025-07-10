@@ -34,7 +34,9 @@ class CustomDataset(Dataset):
             for idx in range(len(self.images))
             if self.annots[idx]["category_id"] == 2
         ]
-        self.data = md.CacheDataset(data, transform=cfg.static_transforms)
+        self.data = md.CacheDataset(
+            data, transform=cfg.static_transforms, num_workers=2
+        )
 
     def load_one(self, idx: int):
         """
