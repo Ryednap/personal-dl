@@ -10,10 +10,15 @@ from monai.data import decollate_batch
 from monai.metrics import DiceMetric
 from monai.utils.enums import BlendMode
 from monai.inferers.utils import sliding_window_inference
-from monai.losses import DiceCELoss
+from monai.losses import DiceFocalLoss
+from wandb.sdk.wandb_run import Run
 
 import utils
-from plotting import visualize_batch_predictions, plot_training_curves
+from plotting import (
+    visualize_batch_predictions,
+    plot_training_curves,
+    visualize_batch_predictions_wandb,
+)
 
 
 logging.basicConfig(
@@ -24,7 +29,15 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def train_iter(cfg, model, train_loader, val_loader, optimizer, scheduler=None):
+def train_iter(
+    cfg,
+    model,
+    train_loader,
+    val_loader,
+    optimizer,
+    scheduler=None,
+    run: Run | None = None,
+):
     model.train()
     device = utils.get_device()
 
@@ -35,8 +48,7 @@ def train_iter(cfg, model, train_loader, val_loader, optimizer, scheduler=None):
         unit="batch",
         disable=cfg.disable_tqdm,
     )
-    loss_fn = nn.BCEWithLogitsLoss(reduction="mean")
-    loss_fn = DiceCELoss(sigmoid=True, reduction="mean")
+    loss_fn = DiceFocalLoss(sigmoid=True, reduction="mean")
 
     total_itr = 0
     loss_history = []
@@ -62,14 +74,31 @@ def train_iter(cfg, model, train_loader, val_loader, optimizer, scheduler=None):
 
         total_loss += loss.item()
 
-        with torch.no_grad():
-            if itr % 5000 == 0:
+        if itr % 100 == 0 and run is not None:
+            run.log(
+                {
+                    "lr": optimizer.param_groups[0]["lr"],
+                    "train_loss": loss.item(),
+                },
+                step=itr + 1,
+            )
+
+        if itr % 5000 == 0:
+            if run is not None:
+                visualize_batch_predictions_wandb(
+                    run,
+                    images,
+                    labels,
+                    torch.sigmoid(outputs),
+                    step=itr + 1,
+                )
+            else:
                 visualize_batch_predictions(
                     images, labels, torch.sigmoid(outputs), "train_batch"
                 )
 
         if itr % cfg.val_interval == 0:
-            val_loss = validate(cfg, model, val_loader)
+            val_loss = validate(cfg, model, val_loader, run, step=itr + 1)
             loss_history.append(val_loss)
             if val_loss > best_validation:
                 best_validation = val_loss
@@ -78,6 +107,8 @@ def train_iter(cfg, model, train_loader, val_loader, optimizer, scheduler=None):
                     model.state_dict(),
                     os.path.join(cfg.model_save_path, "best_model.pth"),
                 )
+                if run is not None:
+                    run.log({"val_dice": best_validation})
             model.train()  # Switch back to training mode after validation
 
         pbar.set_postfix(
@@ -98,7 +129,7 @@ def train_iter(cfg, model, train_loader, val_loader, optimizer, scheduler=None):
 
 
 @torch.no_grad()
-def validate(cfg, model, dataloader):
+def validate(cfg, model, dataloader, run=None, step=None):
     model.eval()
     device = utils.get_device()
     dice_metric = DiceMetric(
@@ -122,16 +153,29 @@ def validate(cfg, model, dataloader):
         outputs = [cfg.post_trans(item) for item in decollate_batch(outputs)]  # type: ignore
         dice_metric(outputs, labels)
 
-    visualize_batch_predictions(
-        images, labels, torch.cat(outputs).unsqueeze(dim=1), "validation"
-    )
+    if run is not None:
+        print(step)
+        visualize_batch_predictions_wandb(
+            run,
+            images,
+            labels,
+            torch.cat(outputs).unsqueeze(dim=1),
+            step=step,
+        )
+    else:
+        visualize_batch_predictions(
+            images,
+            labels,
+            torch.cat(outputs).unsqueeze(dim=1),
+            "validation",
+        )
 
     aggregate_metric = dice_metric.aggregate()
     assert torch.is_tensor(aggregate_metric)
     return aggregate_metric.item()
 
 
-def train(cfg):
+def train(cfg, run: Run):
 
     model = monai_nets.UNet(
         spatial_dims=2,
@@ -169,7 +213,7 @@ def train(cfg):
 
     logger.info("Starting training loop...")
     loss_history, lr_history = train_iter(
-        cfg, model, train_loader, val_loader, optimizer, scheduler
+        cfg, model, train_loader, val_loader, optimizer, scheduler, run
     )
 
     logger.info("Training completed successfully.")

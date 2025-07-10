@@ -1,5 +1,4 @@
 import click
-
 from utils import seed_all
 
 
@@ -15,10 +14,19 @@ from utils import seed_all
     default="basic",
     help="Configuration to use for the experiment.",
 )
-def main(exp_type: str, config: str):
+@click.option(
+    "--data-dir",
+    type=str,
+    default=None,
+    help="Override the default data dir",
+)
+def main(exp_type: str, config: str, data_dir: str | None):
 
     if config == "basic":
         from config.basic_config import cfg
+
+        if data_dir:
+            cfg.data_dir = data_dir
     else:
         raise ValueError(f"Unsupported config option: {config}")
 
@@ -26,8 +34,17 @@ def main(exp_type: str, config: str):
 
     if exp_type == "train":
         from train import train
+        import wandb
 
-        train(cfg)
+        run = wandb.init(
+            project="2d-tumor-segmentation [learn]",
+            config=vars(cfg),
+            id="test-run",
+            name="test-run",
+            job_type="online",
+        )
+
+        train(cfg, run)
     else:
         from test import test
 

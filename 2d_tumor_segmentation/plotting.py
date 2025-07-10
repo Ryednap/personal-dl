@@ -1,6 +1,32 @@
+from torch import Tensor
+import wandb
+from wandb.sdk.wandb_run import Run
 import matplotlib.pyplot as plt
 
 plt.switch_backend("TkAgg")
+
+
+def visualize_batch_predictions_wandb(
+    run: Run,
+    images: Tensor,
+    labels: Tensor,
+    predictions: Tensor,
+    step=None,
+    max_images=8,
+):
+    wb_images = []
+    n = min(images.shape[0], max_images)
+    for i in range(n):
+
+        img_np = (images[i, 0].cpu().detach().numpy() * 255).astype("uint8")
+        lbl_np = (labels[i, 0].cpu().detach().numpy() * 255).astype("uint8")
+        pred_np = (predictions[i, 0].detach().cpu().numpy() * 255).astype("uint8")
+
+        wb_images.append(wandb.Image(img_np, caption="Input"))
+        wb_images.append(wandb.Image(lbl_np, caption="Ground Truth"))
+        wb_images.append(wandb.Image(pred_np, caption="Prediction"))
+
+    run.log({"train_batch": wb_images}, step=step)
 
 
 def visualize_batch_predictions(image, label, predictions, filename):
