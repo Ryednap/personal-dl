@@ -3,6 +3,8 @@ import torch
 import numpy as np
 import torch.optim as optim
 from torch.utils.data import DataLoader
+from monai.networks import nets as monai_nets
+from monai.losses import DiceLoss, DiceFocalLoss, DiceCELoss, FocalLoss
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
 from pytorch_toolbelt.optimization.lr_schedules import GradualWarmupScheduler
 from loader import TrainDataset, ValidDataset, TestDataset, collate_fn
@@ -184,3 +186,46 @@ def get_scheduler(
         schedulers=phases,
         milestones=milestones,
     )
+
+
+def get_loss_fn(loss_type):
+    match loss_type:
+        case "bce":
+            return torch.nn.BCEWithLogitsLoss()
+        case "focal":
+            return FocalLoss()
+        case "dice":
+            return DiceLoss(sigmoid=True, reduction="mean")
+        case "bce_dice":
+            return DiceCELoss(
+                sigmoid=True, reduction="mean", lambda_ce=0.60, lambda_dice=0.40
+            )
+        case "focal_dice":
+            return DiceFocalLoss(sigmoid=True, reduction="mean")
+        case _:
+            raise ValueError(f"Unknown loss type : {loss_type}")
+
+
+def _get_monai_model():
+    return monai_nets.UNet(
+        spatial_dims=2,
+        in_channels=1,
+        out_channels=1,
+        channels=(16, 32, 64, 128, 256, 512),
+        strides=(2, 2, 2, 2, 2),
+        num_res_units=2,
+        norm="BATCH",
+        dropout=0.20,
+    ).to(get_device())
+
+
+def get_model(model_type):
+    match model_type:
+        case "monai":
+            return _get_monai_model()
+        case "res-unet":
+            from models.res_unet import ResUnet
+
+            return ResUnet(in_channels=1, num_classes=1).to(get_device())
+        case _:
+            raise ValueError(f"Unknown model type : {model_type}")

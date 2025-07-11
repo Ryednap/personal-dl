@@ -20,11 +20,22 @@ from utils import seed_all
     default=None,
     help="Override the default data dir",
 )
-def main(exp_type: str, config: str, data_dir: str | None):
+@click.option(
+    "--loss-type",
+    type=click.Choice(["bce", "dice", "focal", "focal_dice", "bce_dice"]),
+    default="bce",
+    help="Choice of loss function",
+)
+@click.option("--model-type", type=click.Choice(["monai", "res-unet"]))
+def main(
+    exp_type: str, config: str, data_dir: str | None, loss_type: str, model_type: str
+):
 
     if config == "basic":
         from config.basic_config import cfg
 
+        cfg.loss_type = loss_type
+        cfg.model_type = model_type
         if data_dir:
             cfg.data_dir = data_dir
     else:
@@ -39,8 +50,8 @@ def main(exp_type: str, config: str, data_dir: str | None):
         run = wandb.init(
             project="2d-tumor-segmentation [learn]",
             config=vars(cfg),
-            id="test-run",
-            name="test-run",
+            id="test-run [custom]",
+            name="test-run [custom]",
             job_type="online",
         )
 

@@ -25,9 +25,9 @@ cfg.num_workers = 0
 cfg.lr = 0.002
 cfg.optimizer = "adamw"
 cfg.weight_decay = 1e-4
-cfg.max_iters = 36400
-cfg.warmup_iters = 3640  # 10% of max_iters
-cfg.constant_iters = 7280
+cfg.max_iters = 45500
+cfg.warmup_iters = 4550  # 10% of max_iters
+cfg.constant_iters = 9100
 cfg.exp_gamma = 0.9998
 cfg.val_interval = 910
 
@@ -38,11 +38,13 @@ cfg.prediction_save_path = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "../predictions/"
 )
 
+cfg.loss_type = None
+cfg.model_type = None
 
 cfg.static_transforms = mt.Compose(
     [
         mt.EnsureChannelFirstd(keys=["image", "label"], channel_dim="no_channel"),
-        mt.ScaleIntensityd(keys=["image", "label"]),
+        mt.NormalizeIntensityd(keys="image"),
     ]
 )
 
@@ -59,8 +61,7 @@ cfg.train_aug = mt.Compose(
         ),
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
-        mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
-    ]
+        mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1))    ]
 )
 
 cfg.post_trans = mt.Compose(

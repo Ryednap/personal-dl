@@ -2,15 +2,12 @@ import os
 import torch
 import json
 import logging
-import torch.nn as nn
 from tqdm import tqdm
-from monai.networks import nets as monai_nets
 from monai.inferers.utils import sliding_window_inference
 from monai.data import decollate_batch
 from monai.metrics import DiceMetric
 from monai.utils.enums import BlendMode
 from monai.inferers.utils import sliding_window_inference
-from monai.losses import DiceFocalLoss
 from wandb.sdk.wandb_run import Run
 
 import utils
@@ -48,7 +45,7 @@ def train_iter(
         unit="batch",
         disable=cfg.disable_tqdm,
     )
-    loss_fn = DiceFocalLoss(sigmoid=True, reduction="mean")
+    loss_fn = utils.get_loss_fn(cfg.loss_type)
 
     total_itr = 0
     loss_history = []
@@ -82,20 +79,6 @@ def train_iter(
                 },
                 step=itr + 1,
             )
-
-        if itr % 5000 == 0:
-            if run is not None:
-                visualize_batch_predictions_wandb(
-                    run,
-                    images,
-                    labels,
-                    torch.sigmoid(outputs),
-                    step=itr + 1,
-                )
-            else:
-                visualize_batch_predictions(
-                    images, labels, torch.sigmoid(outputs), "train_batch"
-                )
 
         if itr % cfg.val_interval == 0:
             val_loss = validate(cfg, model, val_loader, run, step=itr + 1)
@@ -154,12 +137,12 @@ def validate(cfg, model, dataloader, run=None, step=None):
         dice_metric(outputs, labels)
 
     if run is not None:
-        print(step)
         visualize_batch_predictions_wandb(
-            run,
-            images,
-            labels,
-            torch.cat(outputs).unsqueeze(dim=1),
+            name="validation_batch",
+            run=run,
+            images=images,
+            labels=labels,
+            predictions=torch.cat(outputs).unsqueeze(dim=1),
             step=step,
         )
     else:
@@ -177,17 +160,7 @@ def validate(cfg, model, dataloader, run=None, step=None):
 
 def train(cfg, run: Run):
 
-    model = monai_nets.UNet(
-        spatial_dims=2,
-        in_channels=1,
-        out_channels=1,
-        channels=(16, 32, 64, 128, 256, 512),
-        strides=(2, 2, 2, 2, 2),
-        num_res_units=2,
-        norm="BATCH",
-        dropout=0.20,
-    ).to(utils.get_device())
-
+    model = utils.get_model(cfg.model_type)
     optimizer = utils.get_optimizer(cfg, model)
     scheduler = utils.get_scheduler(
         optimizer,
