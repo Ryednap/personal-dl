@@ -26,7 +26,7 @@ if logger.hasHandlers():
     logger.handlers.clear()
 
 # Create a new StreamHandler to sys.stdout with formatter
-stream_handler = logging.StreamHandler(sys.stdout)
+stream_handler = logging.StreamHandler()
 stream_handler.setFormatter(
     logging.Formatter(
         "%(asctime)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
