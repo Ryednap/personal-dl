@@ -226,5 +226,9 @@ def get_model(model_type):
             from models.res_unet import ResUnet
 
             return ResUnet(in_channels=1, num_classes=1).to(get_device())
+        case "unet":
+            from models.unet import Unet
+
+            return Unet(in_channels=1, n_classes=1).to(get_device())
         case _:
             raise ValueError(f"Unknown model type : {model_type}")

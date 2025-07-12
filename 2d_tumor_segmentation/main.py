@@ -33,7 +33,7 @@ from utils import seed_all
     default="bce",
     help="Choice of loss function",
 )
-@click.option("--model-type", type=click.Choice(["monai", "res-unet"]))
+@click.option("--model-type", type=click.Choice(["monai", "res-unet", "unet"]))
 def main(
     exp_type: str,
     exp_name: str,
