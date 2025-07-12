@@ -61,7 +61,8 @@ cfg.train_aug = mt.Compose(
         ),
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
-        mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1))    ]
+        mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
+    ]
 )
 
 cfg.post_trans = mt.Compose(

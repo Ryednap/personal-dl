@@ -1,4 +1,5 @@
 import click
+import os
 from utils import seed_all
 
 
@@ -42,6 +43,17 @@ def main(
     model_type: str,
 ):
 
+    print(
+        {
+            "exp_type": exp_type,
+            "exp_name": exp_name,
+            "config": config,
+            "data_dir": data_dir,
+            "loss_type": loss_type,
+            "model_type": model_type,
+        }
+    )
+
     if config == "basic":
         from config.basic_config import cfg
 
@@ -65,7 +77,7 @@ def main(
             name=exp_name,
             job_type="online",
         )
-
+        os.makedirs(cfg.model_save_path, exist_ok=True)
         train(cfg, run)
     else:
         from test import test
