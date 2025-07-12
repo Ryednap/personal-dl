@@ -18,7 +18,7 @@ from plotting import (
     visualize_batch_predictions_wandb,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 # Clear any existing handlers (important in notebook/subprocess environments)
