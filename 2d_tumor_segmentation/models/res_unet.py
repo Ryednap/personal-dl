@@ -108,11 +108,43 @@ class UpSampleBlock(nn.Module):
         return self.conv(out)
 
 
+class PredictionHead(nn.Module):
+    def __init__(self, in_channels: list[int], num_classes: int):
+        super().__init__()
+
+        self.prediction_heads = nn.ModuleList()
+        for channel in in_channels:
+            self.prediction_heads.append(
+                nn.Sequential(
+                    conv(
+                        in_channels=channel,
+                        out_channels=channel // 4,
+                        kernel_size=3,
+                        paddding=1,
+                    ),
+                    conv(
+                        in_channels=channel // 4,
+                        out_channels=num_classes,
+                        kernel_size=1,
+                        paddding=0,
+                        activation=False,
+                    ),
+                )
+            )
+
+    def forward(self, x: list[torch.Tensor]):
+        outputs = []
+        for i, x_in in enumerate(x):
+            outputs.append(self.prediction_heads[i](x_in))
+        return outputs
+
+
 class ResUnet(nn.Module):
-    def __init__(self, in_channels: int, num_classes: int):
+    def __init__(self, in_channels: int, num_classes: int, deep_supervision=False):
         super().__init__()
         self.in_channels = in_channels
         self.num_classes = num_classes
+        self.deep_supervision = deep_supervision
 
         self.block1 = nn.Sequential(
             ConvBlock(in_channels=in_channels, mid_channels=64, out_channels=64),
@@ -157,16 +189,10 @@ class ResUnet(nn.Module):
             in_channels=128, out_channels=64, upsample_mode="nearest"
         )
 
-        self.head = nn.Sequential(
-            conv(in_channels=64, out_channels=32, kernel_size=3, paddding=1),
-            conv(
-                in_channels=32,
-                out_channels=num_classes,
-                kernel_size=1,
-                paddding=0,
-                activation=False,
-            ),
-        )
+        if self.deep_supervision:
+            self.head = PredictionHead([64, 64, 128, 256, 512], num_classes=num_classes)
+        else:
+            self.head = PredictionHead([64], num_classes=num_classes)
 
     def forward(self, x):
         # Assume input is (B, 1, 224, 224)
@@ -177,22 +203,26 @@ class ResUnet(nn.Module):
         x4 = self.block4(x3)  # (B, 512, 14, 14)
         x5 = self.block5(x4)  # (B, 1024, 7, 7)
 
-        out = self.bottleneck(x5)  # (B, 512, 7, 7)
+        out1 = self.bottleneck(x5)  # (B, 512, 7, 7)
 
-        out = self.upsample_block1(out, x4)  # (B, 256, 14, 14)
-        out = self.upsample_block2(out, x3)  # (B, 128, 28, 28)
-        out = self.upsample_block3(out, x2)  # (B, 64, 56, 56)
-        out = self.upsample_block4(out, x1)  # (B, 64, 112, 112)
+        out2 = self.upsample_block1(out1, x4)  # (B, 256, 14, 14)
+        out3 = self.upsample_block2(out2, x3)  # (B, 128, 28, 28)
+        out4 = self.upsample_block3(out3, x2)  # (B, 64, 56, 56)
+        out5 = self.upsample_block4(out4, x1)  # (B, 64, 112, 112)
 
-        mask = self.head(out)
-        mask = F.interpolate(mask, scale_factor=2, mode="nearest")
-        return mask
+        if self.deep_supervision and self.training:
+            outs = self.head([out5, out4, out3, out2, out1])
+            return outs
+        else:
+            mask = self.head([out5])[0]
+            mask = F.interpolate(mask, scale_factor=2, mode="nearest")
+            return mask
 
 
 if __name__ == "__main__":
     import torch
 
     sample_input = torch.randint(low=0, high=255, size=(1, 1, 224, 224)).float()
-    model = ResUnet(in_channels=1, num_classes=1)
+    model = ResUnet(in_channels=1, num_classes=1, deep_supervision=True)
     out = model(sample_input)
     print(out.shape)

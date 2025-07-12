@@ -40,6 +40,7 @@ cfg.prediction_save_path = os.path.join(
 
 cfg.loss_type = None
 cfg.model_type = None
+cfg.enable_deep_supervision = False
 
 cfg.static_transforms = mt.Compose(
     [

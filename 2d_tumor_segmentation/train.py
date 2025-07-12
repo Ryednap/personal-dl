@@ -1,4 +1,5 @@
 import os
+import sys
 import torch
 import json
 import logging
@@ -24,6 +25,8 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
+logger.addHandler(logging.StreamHandler(sys.stdout))
+logger.setLevel(logging.INFO)
 
 
 def train_iter(
@@ -46,6 +49,8 @@ def train_iter(
         disable=cfg.disable_tqdm,
     )
     loss_fn = utils.get_loss_fn(cfg.loss_type)
+    if cfg.enable_deep_supervision:
+        loss_fn = utils.wrap_in_deep_supervision(loss_fn)
 
     total_itr = 0
     loss_history = []
@@ -88,7 +93,7 @@ def train_iter(
                 logger.info("Found new best %.5f", best_validation)
                 model_save_path = os.path.join(cfg.model_save_path, "best_model.pth")
                 torch.save(model.state_dict(), model_save_path)
-                
+
                 if run is not None:
                     run.log({"val_dice": best_validation})
                     run.save(model_save_path)
@@ -161,7 +166,7 @@ def validate(cfg, model, dataloader, run=None, step=None):
 
 def train(cfg, run: Run):
 
-    model = utils.get_model(cfg.model_type)
+    model = utils.get_model(cfg.model_type, cfg.enable_deep_supervision)
     optimizer = utils.get_optimizer(cfg, model)
     scheduler = utils.get_scheduler(
         optimizer,

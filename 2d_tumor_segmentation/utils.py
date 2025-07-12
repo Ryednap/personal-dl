@@ -1,5 +1,6 @@
 import random
 import torch
+import torch.nn.functional as F
 import numpy as np
 import torch.optim as optim
 from torch.utils.data import DataLoader
@@ -188,6 +189,22 @@ def get_scheduler(
     )
 
 
+def wrap_in_deep_supervision(loss_fn):
+
+    def wrapper_loss_fn(
+        outputs: list[torch.Tensor], labels: torch.Tensor
+    ) -> torch.Tensor:
+
+        losses: list[torch.Tensor] = []
+        for output in outputs:
+            losses.append(
+                loss_fn(output, F.adaptive_max_pool2d(labels, output.shape[-2:]))
+            )
+        return sum(losses)
+
+    return wrapper_loss_fn
+
+
 def get_loss_fn(loss_type):
     match loss_type:
         case "bce":
@@ -218,17 +235,21 @@ def _get_monai_model():
     ).to(get_device())
 
 
-def get_model(model_type):
+def get_model(model_type, deep_supervision: bool):
     match model_type:
         case "monai":
             return _get_monai_model()
         case "res-unet":
             from models.res_unet import ResUnet
 
-            return ResUnet(in_channels=1, num_classes=1).to(get_device())
+            return ResUnet(
+                in_channels=1, num_classes=1, deep_supervision=deep_supervision
+            ).to(get_device())
         case "unet":
             from models.unet import Unet
 
-            return Unet(in_channels=1, n_classes=1).to(get_device())
+            return Unet(
+                in_channels=1, n_classes=1, deep_supervision=deep_supervision
+            ).to(get_device())
         case _:
             raise ValueError(f"Unknown model type : {model_type}")

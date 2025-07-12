@@ -34,6 +34,12 @@ from utils import seed_all
     help="Choice of loss function",
 )
 @click.option("--model-type", type=click.Choice(["monai", "res-unet", "unet"]))
+@click.option(
+    "--enable-deep-supervision",
+    type=bool,
+    default=False,
+    help="Enable deep supervision training",
+)
 def main(
     exp_type: str,
     exp_name: str,
@@ -41,6 +47,7 @@ def main(
     data_dir: str | None,
     loss_type: str,
     model_type: str,
+    enable_deep_supervision: bool,
 ):
 
     print(
@@ -51,6 +58,7 @@ def main(
             "data_dir": data_dir,
             "loss_type": loss_type,
             "model_type": model_type,
+            "enable_deep_supervision": enable_deep_supervision,
         }
     )
 
@@ -59,6 +67,7 @@ def main(
 
         cfg.loss_type = loss_type
         cfg.model_type = model_type
+        cfg.enable_deep_supervision = enable_deep_supervision
         if data_dir:
             cfg.data_dir = data_dir
     else:
