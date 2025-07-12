@@ -9,6 +9,12 @@ from utils import seed_all
     help="Experiment Type. Train or Test",
 )
 @click.option(
+    "--exp-name",
+    type=str,
+    default="my-run",
+    help="name of the experiment with which to initalize wandb",
+)
+@click.option(
     "--config",
     type=click.Choice(["basic"]),
     default="basic",
@@ -28,7 +34,12 @@ from utils import seed_all
 )
 @click.option("--model-type", type=click.Choice(["monai", "res-unet"]))
 def main(
-    exp_type: str, config: str, data_dir: str | None, loss_type: str, model_type: str
+    exp_type: str,
+    exp_name: str,
+    config: str,
+    data_dir: str | None,
+    loss_type: str,
+    model_type: str,
 ):
 
     if config == "basic":
@@ -50,8 +61,8 @@ def main(
         run = wandb.init(
             project="2d-tumor-segmentation [learn]",
             config=vars(cfg),
-            id="test-run [custom]",
-            name="test-run [custom]",
+            id=exp_name,
+            name=exp_name,
             job_type="online",
         )
 

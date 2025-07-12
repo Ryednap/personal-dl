@@ -11,6 +11,9 @@ def conv(
     stride: int = 1,
     activation=True,
 ):
+    """
+    Convolution block that contains sequence of Conv -> BN -> RelU (inplace).
+    """
     return nn.Sequential(
         nn.Conv2d(
             in_channels=in_channels,
@@ -26,6 +29,11 @@ def conv(
 
 
 class IdentityBlock(nn.Module):
+    """
+    Residual block that contains DoubleConv with Identity skip connection.
+    The output channels from this block is same as input channels.
+    """
+
     def __init__(self, in_channels: int, mid_channels: int):
         super().__init__()
         self.in_channels = in_channels
@@ -44,6 +52,11 @@ class IdentityBlock(nn.Module):
 
 
 class ConvBlock(nn.Module):
+    """
+    Residual block that contains DoubleConv with 1x1 Conv transformation in skip connection.
+    This is used to change the channel dimension for given `in_channels` to `out_channels`.
+    """
+
     def __init__(self, in_channels: int, mid_channels: int, out_channels: int):
         super().__init__()
 
@@ -68,6 +81,12 @@ class ConvBlock(nn.Module):
 
 
 class UpSampleBlock(nn.Module):
+    """
+    UpSampling block that contains 2x upsampling followed by a Conv module.
+    Note: The passed `in_channels` should be total of previous layer's channel +
+          encoder_path output's channel.
+    """
+
     def __init__(self, in_channels: int, out_channels: int, upsample_mode="nearest"):
         super().__init__()
 

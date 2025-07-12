@@ -86,12 +86,13 @@ def train_iter(
             if val_loss > best_validation:
                 best_validation = val_loss
                 logger.info("Found new best %.5f", best_validation)
-                torch.save(
-                    model.state_dict(),
-                    os.path.join(cfg.model_save_path, "best_model.pth"),
-                )
+                model_save_path = os.path.join(cfg.model_save_path, "best_model.pth")
+                torch.save(model.state_dict(), model_save_path)
+                
                 if run is not None:
                     run.log({"val_dice": best_validation})
+                    run.save(model_save_path)
+
             model.train()  # Switch back to training mode after validation
 
         pbar.set_postfix(
