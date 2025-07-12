@@ -3,8 +3,10 @@ import wandb
 from wandb.sdk.wandb_run import Run
 import matplotlib.pyplot as plt
 
+has_interactive = False
 try:
     plt.switch_backend("TkAgg")
+    has_interactive = True
 except Exception:
     print("Can't switch to TkAgg")
 
@@ -79,4 +81,7 @@ def plot_training_curves(loss_history, lr_history):
     plt.legend()
 
     plt.tight_layout()
-    plt.show()
+    if has_interactive:
+        plt.show()
+    else:
+        plt.savefig("training_curves.png")
