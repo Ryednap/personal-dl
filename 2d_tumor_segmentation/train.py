@@ -18,15 +18,24 @@ from plotting import (
     visualize_batch_predictions_wandb,
 )
 
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
-logger.addHandler(logging.StreamHandler(sys.stdout))
 logger.setLevel(logging.INFO)
+
+# Clear any existing handlers (important in notebook/subprocess environments)
+if logger.hasHandlers():
+    logger.handlers.clear()
+
+# Create a new StreamHandler to sys.stdout with formatter
+stream_handler = logging.StreamHandler(sys.stdout)
+stream_handler.setFormatter(
+    logging.Formatter(
+        "%(asctime)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+    )
+)
+logger.addHandler(stream_handler)
+
+# Optional: prevent propagation to root (avoids duplicate logs)
+logger.propagate = False
 
 
 def train_iter(
