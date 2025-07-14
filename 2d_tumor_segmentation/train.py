@@ -85,7 +85,7 @@ def train_iter(
 
         total_loss += loss.item()
 
-        if itr % 100 == 0 and run is not None:
+        if itr % 200 == 0 and run is not None:
             run.log(
                 {
                     "lr": optimizer.param_groups[0]["lr"],
@@ -96,6 +96,8 @@ def train_iter(
 
         if itr % cfg.val_interval == 0:
             val_loss = validate(cfg, model, val_loader, run, step=itr + 1)
+            if run is not None:
+                run.log({"val_dice": best_validation})
             loss_history.append(val_loss)
             if val_loss > best_validation:
                 best_validation = val_loss
@@ -104,7 +106,6 @@ def train_iter(
                 torch.save(model.state_dict(), model_save_path)
 
                 if run is not None:
-                    run.log({"val_dice": best_validation})
                     run.save(model_save_path)
 
             model.train()  # Switch back to training mode after validation
@@ -175,7 +176,7 @@ def validate(cfg, model, dataloader, run=None, step=None):
 
 def train(cfg, run: Run):
 
-    model = utils.get_model(cfg.model_type, cfg.enable_deep_supervision)
+    model = utils.get_model(cfg)
     optimizer = utils.get_optimizer(cfg, model)
     scheduler = utils.get_scheduler(
         optimizer,

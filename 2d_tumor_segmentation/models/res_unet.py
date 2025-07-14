@@ -23,7 +23,7 @@ def conv(
             stride=stride,
             bias=False,
         ),
-        nn.BatchNorm2d(out_channels),
+        nn.BatchNorm2d(out_channels, eps=1e-3),
         nn.ReLU(inplace=True) if activation else nn.Identity(),
     )
 
@@ -98,7 +98,7 @@ class UpSampleBlock(nn.Module):
 
         self.conv = nn.Sequential(
             nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(out_channels),
+            nn.BatchNorm2d(out_channels, eps=1e-3),
             nn.ReLU(inplace=True),
         )
 

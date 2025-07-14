@@ -17,61 +17,29 @@ from utils import seed_all
 )
 @click.option(
     "--config",
-    type=click.Choice(["basic"]),
+    type=click.Choice(["flexible-unet", "monai-net", "unet", "res-unet"]),
     default="basic",
     help="Configuration to use for the experiment.",
-)
-@click.option(
-    "--data-dir",
-    type=str,
-    default=None,
-    help="Override the default data dir",
-)
-@click.option(
-    "--loss-type",
-    type=click.Choice(["bce", "dice", "focal", "focal_dice", "bce_dice"]),
-    default="bce",
-    help="Choice of loss function",
-)
-@click.option("--model-type", type=click.Choice(["monai", "res-unet", "unet"]))
-@click.option(
-    "--enable-deep-supervision",
-    type=bool,
-    default=False,
-    help="Enable deep supervision training",
 )
 def main(
     exp_type: str,
     exp_name: str,
     config: str,
-    data_dir: str | None,
-    loss_type: str,
-    model_type: str,
-    enable_deep_supervision: bool,
 ):
 
-    print(
-        {
-            "exp_type": exp_type,
-            "exp_name": exp_name,
-            "config": config,
-            "data_dir": data_dir,
-            "loss_type": loss_type,
-            "model_type": model_type,
-            "enable_deep_supervision": enable_deep_supervision,
-        }
-    )
+    print({"exp_type": exp_type, "exp_name": exp_name, "config": config})
 
-    if config == "basic":
-        from config.basic_config import cfg
-
-        cfg.loss_type = loss_type
-        cfg.model_type = model_type
-        cfg.enable_deep_supervision = enable_deep_supervision
-        if data_dir:
-            cfg.data_dir = data_dir
-    else:
-        raise ValueError(f"Unsupported config option: {config}")
+    match config:
+        case "flexible-unet":
+            from config.flexible_unet_config import cfg
+        case "monai-net":
+            from config.monai_net_config import cfg
+        case "unet":
+            from config.unet_config import cfg
+        case "res-unet":
+            from config.res_unet_config import cfg
+        case _:
+            raise ValueError(f"Unknown config")
 
     seed_all(cfg)
 

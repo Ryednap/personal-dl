@@ -232,24 +232,37 @@ def _get_monai_model():
         strides=(2, 2, 2, 2, 2),
         num_res_units=2,
         norm="BATCH",
+        bias=False,
     ).to(get_device())
 
 
-def get_model(model_type, deep_supervision: bool):
-    match model_type:
+def get_model(cfg):
+    match cfg.model_type:
         case "monai":
             return _get_monai_model()
         case "res-unet":
             from models.res_unet import ResUnet
 
             return ResUnet(
-                in_channels=1, num_classes=1, deep_supervision=deep_supervision
+                in_channels=1,
+                num_classes=1,
+                deep_supervision=cfg.enable_deep_supervision,
             ).to(get_device())
         case "unet":
             from models.unet import Unet
 
             return Unet(
-                in_channels=1, n_classes=1, deep_supervision=deep_supervision
+                in_channels=1, n_classes=1, deep_supervision=cfg.enable_deep_supervision
+            ).to(get_device())
+        case "flexible-unet":
+            from models.flexible_unet import FlexibleUnet, BackboneEnum
+
+            return FlexibleUnet(
+                in_channels=1,
+                out_channels=1,
+                decoder_channels=(512, 256, 128, 64, 32),
+                backbone=cfg.backbone,
+                pretrained=cfg.pretrained,
             ).to(get_device())
         case _:
-            raise ValueError(f"Unknown model type : {model_type}")
+            raise ValueError(f"Unknown model type : {cfg.model_type}")

@@ -12,10 +12,10 @@ class DoubleConv(nn.Module):
 
         self.double_conv = nn.Sequential(
             nn.Conv2d(in_channels, mid_channels, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(mid_channels),
+            nn.BatchNorm2d(mid_channels, eps=1e-3),
             nn.ReLU(inplace=True),
             nn.Conv2d(mid_channels, out_channels, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(out_channels),
+            nn.BatchNorm2d(out_channels, eps=1e-3),
             nn.ReLU(inplace=True),
         )
 
@@ -62,7 +62,7 @@ class PredictionHead(nn.Module):
                         kernel_size=3,
                         padding=1,
                     ),
-                    nn.BatchNorm2d(channel // 2),
+                    nn.BatchNorm2d(channel // 2, eps=1e-3),
                     nn.ReLU(inplace=True),
                     nn.Conv2d(in_channels=channel // 2, out_channels=1, kernel_size=1),
                 )
@@ -107,7 +107,7 @@ class Unet(nn.Module):
 
         self.bottleneck = nn.Sequential(
             nn.Conv2d(1024, 512, kernel_size=3, padding=1),
-            nn.BatchNorm2d(512),
+            nn.BatchNorm2d(512, eps=1e-3),
             nn.ReLU(inplace=True),
         )
 

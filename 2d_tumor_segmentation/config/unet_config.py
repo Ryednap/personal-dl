@@ -1,0 +1,7 @@
+from config.basic_config import cfg
+
+
+cfg.lr = 0.001
+cfg.enable_deep_supervision = True
+cfg.loss_type = "bce_dice"
+cfg.model_type = "unet"

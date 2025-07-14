@@ -1,6 +1,5 @@
 import os
 import torch
-import cv2
 from types import SimpleNamespace
 from monai import transforms as mt
 
@@ -14,6 +13,9 @@ cfg.deterministic = False
 cfg.data_dir = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "../brain_tumor_dataset"
 )
+if "KAGGLE_KERNEL_RUN_TYPE" in os.environ:
+    cfg.data_dir = "/kaggle/input/brain-tumor-image-dataset-semantic-segmentation"
+
 cfg.disable_tqdm = False
 
 
