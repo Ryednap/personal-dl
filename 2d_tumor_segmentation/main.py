@@ -50,7 +50,7 @@ def main(
         run = wandb.init(
             project="2d-tumor-segmentation [learn]",
             config=vars(cfg),
-            id=exp_name,
+            # id=exp_name,
             name=exp_name,
             job_type="online",
         )
