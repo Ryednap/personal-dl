@@ -223,6 +223,21 @@ def get_loss_fn(loss_type):
             raise ValueError(f"Unknown loss type : {loss_type}")
 
 
+def count_parameters(model):
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+
+def human_format(num):
+    num = float("{:.3g}".format(num))
+    magnitude = 0
+    while abs(num) >= 1000:
+        magnitude += 1
+        num /= 1000.0
+    return "{}{}".format(
+        "{:f}".format(num).rstrip("0").rstrip("."), ["", "K", "M", "B", "T"][magnitude]
+    )
+
+
 def _get_monai_model():
     return monai_nets.UNet(
         spatial_dims=2,
@@ -239,11 +254,11 @@ def _get_monai_model():
 def get_model(cfg):
     match cfg.model_type:
         case "monai":
-            return _get_monai_model()
+            model = _get_monai_model()
         case "res-unet":
             from models.res_unet import ResUnet
 
-            return ResUnet(
+            model = ResUnet(
                 in_channels=1,
                 num_classes=1,
                 deep_supervision=cfg.enable_deep_supervision,
@@ -251,13 +266,13 @@ def get_model(cfg):
         case "unet":
             from models.unet import Unet
 
-            return Unet(
+            model = Unet(
                 in_channels=1, n_classes=1, deep_supervision=cfg.enable_deep_supervision
             ).to(get_device())
         case "flexible-unet":
             from models.flexible_unet import FlexibleUnet, BackboneEnum
 
-            return FlexibleUnet(
+            model = FlexibleUnet(
                 in_channels=1,
                 out_channels=1,
                 decoder_channels=(512, 256, 128, 64, 32),
@@ -266,3 +281,6 @@ def get_model(cfg):
             ).to(get_device())
         case _:
             raise ValueError(f"Unknown model type : {cfg.model_type}")
+
+    print(f"Total parameters : {human_format(count_parameters(model))}")
+    return model
