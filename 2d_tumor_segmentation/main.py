@@ -48,7 +48,7 @@ def main(
         import wandb
 
         run = wandb.init(
-            project="2d-tumor-segmentation [learn]",
+            project="2d-tumor-segmentation [learn-mixup]",
             config=vars(cfg),
             # id=exp_name,
             name=exp_name,

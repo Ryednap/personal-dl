@@ -12,6 +12,7 @@ from monai.inferers.utils import sliding_window_inference
 from wandb.sdk.wandb_run import Run
 
 import utils
+from models.mixup import Mixup
 from plotting import (
     visualize_batch_predictions,
     plot_training_curves,
@@ -66,16 +67,20 @@ def train_iter(
     lr_history = []
     best_validation = 0.0
 
+    mixup = Mixup(alpha=cfg.mixup_alpha)
+
     for itr in pbar:
         total_itr += 1
         batch = next(iter(train_loader))
         images = batch["input"].to(device)
-        labels = batch["label"].to(device)
+        labels = batch["label"].to(device).float()
+
+        aug_images, aug_labels = mixup(images, labels)
 
         optimizer.zero_grad()
 
-        outputs = model(images)
-        loss = loss_fn(outputs, labels.float())
+        outputs = model(aug_images)
+        loss = loss_fn(outputs, aug_labels)
 
         loss.backward()
         optimizer.step()
@@ -97,7 +102,7 @@ def train_iter(
         if itr % cfg.val_interval == 0:
             val_loss = validate(cfg, model, val_loader, run, step=itr + 1)
             if run is not None:
-                run.log({"val_dice": best_validation})
+                run.log({"val_dice": val_loss})
             loss_history.append(val_loss)
             if val_loss > best_validation:
                 best_validation = val_loss
