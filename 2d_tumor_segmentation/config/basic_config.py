@@ -24,15 +24,15 @@ cfg.val_patch_size = (256, 256)
 cfg.batch_size = 4
 cfg.sub_batch_size = 4  # effective batch size becomes 16
 cfg.num_workers = 0
-cfg.lr = 0.002
+cfg.lr = 0.001
 cfg.optimizer = "adamw"
-cfg.weight_decay = 5e-5
+cfg.weight_decay = 1e-4
 cfg.max_iters = 45500
 cfg.warmup_iters = 4550  # 10% of max_iters
 cfg.constant_iters = 9100
-cfg.exp_gamma = 0.9999
+cfg.exp_gamma = 0.9998
 cfg.val_interval = 910
-cfg.mixup_alpha = 0.40
+cfg.mixup_alpha = 1.
 
 cfg.model_save_path = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "../model_cache/"
