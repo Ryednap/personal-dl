@@ -19,7 +19,7 @@ cfg.data_dir = os.path.join(
 )
 if "KAGGLE_KERNEL_RUN_TYPE" in os.environ:
     cfg.data_dir = "/kaggle/input/deepglobe-road-extraction-dataset"
-    cfg.cache_dir = "/kaggle/working/"
+    cfg.cache_dir = "/kaggle/working/cache"
 
 cfg.disable_tqdm = False
 
