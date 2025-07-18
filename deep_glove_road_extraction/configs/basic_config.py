@@ -65,7 +65,7 @@ cfg.static_transforms = mt.Compose(
 
 cfg.train_aug = mt.Compose(
     [
-        mt.ToDeviced(keys=["image", "label"], device=device),
+        # mt.ToDeviced(keys=["image", "label"], device=device),
         # mt.RandSpatialCropSamplesd(
         #     keys=["image", "label"],
         #     roi_size=cfg.patch_size,
