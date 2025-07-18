@@ -50,6 +50,7 @@ def train_iter(
     run: Run | None = None,
 ):
     model.train()
+    device = utils.get_device()
 
     pbar = tqdm(
         range(cfg.max_iters),
@@ -72,8 +73,8 @@ def train_iter(
         total_itr += 1
 
         batch = next(iter(train_loader))
-        images = batch["input"]
-        labels = batch["label"]
+        images = batch["input"].to(device)
+        labels = batch["label"].to(device)
 
         optimizer.zero_grad()
 
@@ -105,23 +106,23 @@ def train_iter(
                 step=itr + 1,
             )
 
-        if itr % cfg.val_interval == 0:
-            val_metric = validate(cfg, model, val_loader, run, step=itr + 1)
-            if run is not None:
-                run.log(val_metric)
+        # if itr % cfg.val_interval == 0:
+        #     val_metric = validate(cfg, model, val_loader, run, step=itr + 1)
+        #     if run is not None:
+        #         run.log(val_metric)
 
-            iou_metric = val_metric["iou_metric"]
-            loss_history.append(iou_metric)
-            if iou_metric > best_validation:
-                best_validation = iou_metric
-                logger.info("Found new best %.5f", best_validation)
-                model_save_path = os.path.join(cfg.model_save_path, "best_model.pth")
-                torch.save(model.state_dict(), model_save_path)
+        #     iou_metric = val_metric["iou_metric"]
+        #     loss_history.append(iou_metric)
+        #     if iou_metric > best_validation:
+        #         best_validation = iou_metric
+        #         logger.info("Found new best %.5f", best_validation)
+        #         model_save_path = os.path.join(cfg.model_save_path, "best_model.pth")
+        #         torch.save(model.state_dict(), model_save_path)
 
-                if run is not None:
-                    run.save(model_save_path)
+        #         if run is not None:
+        #             run.save(model_save_path)
 
-            model.train()  # Switch back to training mode after validation
+        #     model.train()  # Switch back to training mode after validation
 
         pbar.set_postfix(
             {
