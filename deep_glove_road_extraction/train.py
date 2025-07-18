@@ -165,6 +165,8 @@ def validate(cfg, model, dataloader, run=None, step=None):
             predictor=model,
             overlap=0.25,
             mode=BlendMode.GAUSSIAN,
+            sw_device=device,
+            device=device,
         )
         outputs = [cfg.post_trans(item) for item in decollate_batch(outputs)]  # type: ignore
         if cfg.debug:
