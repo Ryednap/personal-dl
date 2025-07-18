@@ -41,15 +41,16 @@ class CustomDataset(Dataset):
             }
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
-        base_ds = md.CacheDataset(
+        base_ds = md.PersistentDataset(
             data_list,
             transform=cfg.static_transforms,
-            copy_cache=False,
-            cache_rate=cfg.cache_rate,
+            cache_dir=cfg.cache_dir,
         )
         transform = cfg.train_aug if mode == "train" else None
 
-        self.monai_ds = md.Dataset(base_ds, transform=transform)
+        self.monai_ds = md.CacheDataset(
+            base_ds, transform=transform, copy_cache=False, cache_rate=cfg.cache_rate
+        )
 
     def __len__(self):
         return len(self.monai_ds)
