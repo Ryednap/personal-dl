@@ -76,6 +76,7 @@ def _get_valid_loader(cfg, metadata):
         num_workers=4,
         collate_fn=collate_fn,
         drop_last=False,
+        persistent_workers=True,
     )
 
 
