@@ -7,6 +7,7 @@ from torch.utils.data import DataLoader, Dataset
 from monai import data as md
 
 import utils
+
 cv2.setNumThreads(0)
 
 
@@ -42,24 +43,20 @@ class CustomDataset(Dataset):
             }
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
-        if self.mode == "train":
-            base_ds = md.GDSDataset(
-                data_list,
-                transform=cfg.static_transforms,
-                cache_dir=cfg.cache_dir,
-                device=0,
-            )
-        else:
-            base_ds = md.CacheDataset(
-                data_list,
-                transform=cfg.static_transforms,
-                cache_rate=cfg.cache_rate,
-                copy_cache=False,
-            )
+
+        base_ds = md.CacheDataset(
+            data_list,
+            transform=cfg.static_transforms,
+            cache_rate=cfg.cache_rate // 2,
+            copy_cache=False,
+        )
         transform = cfg.train_aug if mode == "train" else None
 
         self.monai_ds = md.CacheDataset(
-            base_ds, transform=transform, copy_cache=False, cache_rate=cfg.cache_rate
+            base_ds,
+            transform=transform,
+            copy_cache=False,
+            cache_rate=cfg.cache_rate // 2,
         )
 
     def __len__(self):
