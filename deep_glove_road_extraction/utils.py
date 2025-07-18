@@ -6,6 +6,7 @@ import pandas as pd
 import numpy as np
 import torch.optim as optim
 from torch.utils.data import DataLoader
+from monai.data import ThreadDataLoader
 from monai.networks import nets as monai_nets
 from monai.losses import DiceLoss, DiceFocalLoss, DiceCELoss, FocalLoss
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
@@ -46,11 +47,11 @@ def _get_train_loader(cfg, metadata):
         mask_paths=mask_paths,
         mode="train",
     )
-    return DataLoader(
+    return ThreadDataLoader(
         dataset,
         batch_size=cfg.batch_size,
         shuffle=True,
-        num_workers=0,
+        num_workers=4,
         collate_fn=collate_fn,
         drop_last=True,
     )
