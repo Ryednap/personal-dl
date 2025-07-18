@@ -52,12 +52,7 @@ class CustomDataset(Dataset):
         )
         transform = cfg.train_aug if mode == "train" else None
 
-        self.monai_ds = md.CacheDataset(
-            base_ds,
-            transform=transform,
-            copy_cache=False,
-            cache_rate=cfg.cache_rate // 2,
-        )
+        self.monai_ds = md.Dataset(base_ds, transform=transform)
 
     def __len__(self):
         return len(self.monai_ds)

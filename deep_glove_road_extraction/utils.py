@@ -54,6 +54,7 @@ def _get_train_loader(cfg, metadata):
         num_workers=4,
         collate_fn=collate_fn,
         drop_last=True,
+        use_thread_workers=True,
     )
 
 
@@ -72,7 +73,7 @@ def _get_valid_loader(cfg, metadata):
         dataset,
         batch_size=cfg.batch_size,
         shuffle=False,
-        num_workers=0,
+        num_workers=4,
         collate_fn=collate_fn,
         drop_last=False,
     )
