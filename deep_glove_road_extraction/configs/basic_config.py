@@ -10,7 +10,7 @@ cfg = SimpleNamespace()
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 cfg.debug = False
-cfg.cache_rate = 0.50
+cfg.cache_rate = 0.10
 
 cfg.seed = 73
 cfg.deterministic = False
