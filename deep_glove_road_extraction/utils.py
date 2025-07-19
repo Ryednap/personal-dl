@@ -1,13 +1,9 @@
-import multiprocessing
-import os
 import random
 import torch
 import torch.nn.functional as F
-import pandas as pd
 import numpy as np
 import torch.optim as optim
 from torch.utils.data import DataLoader
-from monai.data import ThreadDataLoader
 from monai.networks import nets as monai_nets
 from monai.losses import DiceLoss, DiceFocalLoss, DiceCELoss, FocalLoss
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
@@ -53,7 +49,6 @@ def _get_train_loader(cfg, metadata):
         num_workers=0,
         shuffle=True,
         collate_fn=collate_fn,
-        # drop_last=True,
     )
 
 
@@ -71,13 +66,10 @@ def _get_valid_loader(cfg, metadata):
     )
     return DataLoader(
         dataset,
-        batch_size=cfg.batch_size // 2,
+        batch_size=cfg.batch_size,
         shuffle=False,
         num_workers=0,
         collate_fn=collate_fn,
-        drop_last=False,
-        # persistent_workers=True,
-        # prefetch_factor=cfg.batch_size * 2,
     )
 
 

@@ -1,12 +1,10 @@
-from typing import Literal, Sequence
+from typing import Literal
 import torch
 import os
 import cv2
-import numpy as np
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import Dataset
 from monai import data as md
 
-import utils
 
 cv2.setNumThreads(0)
 
@@ -49,6 +47,7 @@ class CustomDataset(Dataset):
             transform=cfg.static_transforms,
             cache_rate=cfg.cache_rate,
             copy_cache=False,
+            num_workers=os.cpu_count(),
         )
         transform = cfg.train_aug if mode == "train" else None
 
