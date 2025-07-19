@@ -51,10 +51,9 @@ def _get_train_loader(cfg, metadata):
         dataset,
         batch_size=cfg.batch_size,
         shuffle=True,
-        num_workers=4,
+        num_workers=0,
         collate_fn=collate_fn,
         drop_last=True,
-        persistent_workers=True,
     )
 
 
@@ -73,10 +72,11 @@ def _get_valid_loader(cfg, metadata):
         dataset,
         batch_size=cfg.batch_size,
         shuffle=False,
-        num_workers=4,
+        num_workers=0,
         collate_fn=collate_fn,
         drop_last=False,
-        persistent_workers=True,
+        # persistent_workers=True,
+        # prefetch_factor=cfg.batch_size * 2,
     )
 
 
