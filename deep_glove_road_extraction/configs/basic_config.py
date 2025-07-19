@@ -66,6 +66,7 @@ cfg.static_transforms = mt.Compose(
 
 cfg.train_aug = mt.Compose(
     [
+        mt.ToDeviced(keys=["image", "label"], device=device),
         mt.RandCropByPosNegLabeld(
             keys=["image", "label"],
             spatial_size=cfg.patch_size,
