@@ -58,7 +58,7 @@ cfg.static_transforms = mt.Compose(
             ensure_channel_first=True,
         ),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
-        mt.ToDeviced(keys=["image", "label"], device=device),
+        mt.EnsureTyped(keys=["image", "label"], device=device, track_meta=False),
         mt.AsDiscreted(keys="label", threshold=128),
         mt.NormalizeIntensityd(keys=["image"]),
     ]
@@ -77,7 +77,6 @@ cfg.train_aug = mt.Compose(
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
         mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
-        mt.ToTensord(keys=["image", "label"], dtype=torch.float32),
     ]
 )
 
