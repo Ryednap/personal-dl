@@ -43,7 +43,6 @@ class CustomDataset(Dataset):
             }
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
-        data_list = [self.load_one(path_dict) for path_dict in data_list]
 
         base_ds = md.CacheDataset(
             data_list,
@@ -57,18 +56,6 @@ class CustomDataset(Dataset):
 
     def __len__(self):
         return len(self.monai_ds)
-
-    def load_one(self, path_dict):
-        image_path = path_dict["image"]
-        mask_path = path_dict["label"]
-
-        image = cv2.imread(image_path, cv2.IMREAD_COLOR_RGB)
-        mask = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE)
-
-        return {
-            "input": np.transpose(np.array(image, dtype=np.uint8), (2, 0, 1)),
-            "label": np.array(mask, dtype=np.uint8)[np.newaxis, :, :],
-        }
 
     def __getitem__(self, idx):
         if self.mode == "train":

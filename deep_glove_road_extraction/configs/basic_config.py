@@ -50,14 +50,16 @@ cfg.loss_type = None
 cfg.model_type = None
 cfg.enable_deep_supervision = False
 
+
 cfg.static_transforms = mt.Compose(
     [
-        # mt.LoadImaged(
-        #     keys=["image", "label"],
-        #     dtype=np.uint8,
-        #     ensure_channel_first=True,
-        # ),
-        # mt.Lambdad(keys="label", func=lambda x: x[0:1]),
+        mt.LoadImaged(
+            keys=["image", "label"],
+            dtype=np.uint8,
+            ensure_channel_first=True,
+            simple_keys=True,
+        ),
+        mt.Lambdad(keys="label", func=lambda x: x[0:1]),
         mt.ToDeviced(
             keys=["image", "label"],
             device=device,
