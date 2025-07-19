@@ -5,7 +5,6 @@ import cv2
 import numpy as np
 from torch.utils.data import DataLoader, Dataset
 from monai import data as md
-from monai import transforms as mt
 
 import utils
 
@@ -45,16 +44,15 @@ class CustomDataset(Dataset):
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
 
-        # base_ds = 
-        transform = cfg.train_aug if mode == "train" else []
-
-        self.monai_ds = md.CacheDataset(
+        base_ds = md.CacheDataset(
             data_list,
-            transform=mt.Compose(cfg.static_transforms + transform),
+            transform=cfg.static_transforms,
             cache_rate=cfg.cache_rate,
             copy_cache=False,
-            num_workers=os.cpu_count(),
         )
+        transform = cfg.train_aug if mode == "train" else None
+
+        self.monai_ds = md.Dataset(base_ds, transform=transform)
 
     def __len__(self):
         return len(self.monai_ds)
