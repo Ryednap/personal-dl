@@ -70,7 +70,7 @@ def _get_valid_loader(cfg, metadata):
     )
     return DataLoader(
         dataset,
-        batch_size=cfg.batch_size,
+        batch_size=cfg.batch_size // 2,
         shuffle=False,
         num_workers=0,
         collate_fn=collate_fn,

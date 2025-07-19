@@ -73,8 +73,8 @@ def train_iter(
         total_itr += 1
 
         batch = next(iter(train_loader))
-        images = batch["input"].to(device)
-        labels = batch["label"].to(device)
+        images = batch["input"]
+        labels = batch["label"]
 
         optimizer.zero_grad()
 
