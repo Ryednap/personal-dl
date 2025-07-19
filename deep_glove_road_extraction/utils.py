@@ -1,3 +1,4 @@
+import multiprocessing
 import os
 import random
 import torch
@@ -40,7 +41,7 @@ def _get_train_loader(cfg, metadata):
     image_paths = metadata["sat_image_path"].tolist()
     mask_paths = metadata["mask_path"].tolist()
     print("Total samples in train: ", len(image_paths))
-
+    ctx = multiprocessing.get_context("spawn")
     dataset = CustomDataset(
         cfg=cfg,
         image_paths=image_paths,
@@ -50,10 +51,11 @@ def _get_train_loader(cfg, metadata):
     return DataLoader(
         dataset,
         batch_size=cfg.batch_size,
-        num_workers=2,
+        num_workers=0,
         shuffle=True,
         collate_fn=collate_fn,
         drop_last=True,
+        multiprocessing_context=ctx,
     )
 
 
@@ -61,6 +63,7 @@ def _get_valid_loader(cfg, metadata):
     image_paths = metadata["sat_image_path"].tolist()
     mask_paths = metadata["mask_path"].tolist()
     print("Total samples in validation: ", len(mask_paths))
+
 
     dataset = CustomDataset(
         cfg=cfg,
