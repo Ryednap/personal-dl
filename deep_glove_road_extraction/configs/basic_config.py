@@ -50,51 +50,43 @@ cfg.loss_type = None
 cfg.model_type = None
 cfg.enable_deep_supervision = False
 
-cfg.static_transforms = mt.Compose(
-    [
-        mt.LoadImaged(
-            keys=["image", "label"],
-            dtype=np.uint8,
-            ensure_channel_first=True,
-        ),
-        mt.Lambdad(keys="label", func=lambda x: x[0:1]),
-        # mt.EnsureTyped(
-        #     keys=["image", "label"],
-        #     device=device,
-        #     track_meta=False,
-        # ),
-        mt.ToDeviced(
-            keys=["image", "label"],
-            device=device,
-        ),
-        mt.AsDiscreted(keys="label", threshold=128),
-        mt.NormalizeIntensityd(keys=["image"]),
-        mt.FgBgToIndicesd(
-            keys="label",
-            fg_postfix="_fg",
-            bg_postfix="_bg",
-            image_key="image",
-        ),
-    ]
-)
+cfg.static_transforms = [
+    mt.LoadImaged(
+        keys=["image", "label"],
+        dtype=np.uint8,
+        ensure_channel_first=True,
+    ),
+    mt.Lambdad(keys="label", func=lambda x: x[0:1]),
+    mt.ToDeviced(
+        keys=["image", "label"],
+        device=device,
+    ),
+    mt.AsDiscreted(keys="label", threshold=128),
+    mt.NormalizeIntensityd(keys=["image"]),
+    mt.FgBgToIndicesd(
+        keys="label",
+        fg_postfix="_fg",
+        bg_postfix="_bg",
+        image_key="image",
+    ),
+]
 
-cfg.train_aug = mt.Compose(
-    [
-        mt.RandCropByPosNegLabeld(
-            keys=["image", "label"],
-            spatial_size=cfg.patch_size,
-            num_samples=cfg.sub_batch_size,
-            pos=0.60,
-            neg=0.40,
-            label_key="label",
-            fg_indices_key="label_fg",
-            bg_indices_key="label_bg",
-        ),
-        mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
-        mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
-        mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
-    ]
-)
+cfg.train_aug = [
+    mt.RandCropByPosNegLabeld(
+        keys=["image", "label"],
+        spatial_size=cfg.patch_size,
+        num_samples=cfg.sub_batch_size,
+        pos=0.60,
+        neg=0.40,
+        label_key="label",
+        fg_indices_key="label_fg",
+        bg_indices_key="label_bg",
+    ),
+    mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
+    mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
+    mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
+]
+
 
 cfg.post_trans = mt.Compose(
     [mt.Activations(sigmoid=True), mt.AsDiscrete(threshold=0.5)]
