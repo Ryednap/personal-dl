@@ -58,6 +58,7 @@ cfg.static_transforms = mt.Compose(
             dtype=np.uint8,
             ensure_channel_first=True,
             simple_keys=True,
+            reader="PILReader",
         ),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
         mt.ToDeviced(
