@@ -26,7 +26,7 @@ cfg.disable_tqdm = False
 
 cfg.patch_size = (320, 320)
 cfg.val_patch_size = (356, 356)
-cfg.batch_size = 8
+cfg.batch_size = 4
 cfg.sub_batch_size = 4  # effective batch size becomes 32
 cfg.num_workers = 0
 cfg.lr = 0.002
@@ -60,12 +60,12 @@ cfg.static_transforms = mt.Compose(
         mt.AsDiscreted(keys="label", threshold=128),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
         mt.NormalizeIntensityd(keys=["image"]),
+        mt.ToDeviced(keys=["image", "label"], device=device),
     ]
 )
 
 cfg.train_aug = mt.Compose(
     [
-        mt.ToDeviced(keys=["image", "label"], device=device),
         # mt.RandSpatialCropSamplesd(
         #     keys=["image", "label"],
         #     roi_size=cfg.patch_size,
