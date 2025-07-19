@@ -55,6 +55,8 @@ def _get_train_loader(cfg, metadata):
         collate_fn=collate_fn,
         drop_last=True,
         use_thread_workers=True,
+        buffer_size=2,
+        prefetch_factor=2,
     )
 
 
