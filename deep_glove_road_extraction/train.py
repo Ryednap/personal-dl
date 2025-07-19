@@ -160,7 +160,7 @@ def validate(cfg, model, dataloader, run=None, step=None):
         outputs = sliding_window_inference(
             inputs=images,
             roi_size=cfg.patch_size,
-            sw_batch_size=32,
+            sw_batch_size=16,
             predictor=model,
             overlap=0.25,
             mode=BlendMode.GAUSSIAN,
