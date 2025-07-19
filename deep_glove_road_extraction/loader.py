@@ -49,7 +49,7 @@ class CustomDataset(Dataset):
             transform=cfg.static_transforms,
             cache_rate=cfg.cache_rate,
             copy_cache=False,
-            num_workers=None,
+            num_workers=os.cpu_count(),
         )
         transform = cfg.train_aug if mode == "train" else None
 

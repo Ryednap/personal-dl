@@ -62,7 +62,6 @@ cfg.static_transforms = mt.Compose(
             keys=["image", "label"],
             device=device,
             track_meta=False,
-            dtype=torch.float32,
         ),
         mt.AsDiscreted(keys="label", threshold=128),
         mt.NormalizeIntensityd(keys=["image"]),
