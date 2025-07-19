@@ -51,7 +51,7 @@ def _get_train_loader(cfg, metadata):
         dataset,
         batch_size=cfg.batch_size,
         shuffle=True,
-        # num_workers=os.cpu_count(),
+        num_workers=os.cpu_count() - 1,
         collate_fn=collate_fn,
         drop_last=True,
         use_thread_workers=True,
