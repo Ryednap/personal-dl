@@ -52,7 +52,7 @@ cfg.model_type = None
 cfg.enable_deep_supervision = False
 
 
-md.set_track_meta(False)  # Disable metadata tracking for performance
+# md.set_track_meta(False)  # Disable metadata tracking for performance
 cfg.static_transforms = mt.Compose(
     [
         mt.LoadImaged(
