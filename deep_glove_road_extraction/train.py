@@ -153,7 +153,7 @@ def validate(cfg, model, dataloader, run=None, step=None):
         reduction="mean",
     )
 
-    for batch in tqdm(dataloader):
+    for batch in dataloader:
         images = batch["input"].to(device)
         labels = batch["label"].to(device)
 
