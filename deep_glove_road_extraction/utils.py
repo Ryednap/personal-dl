@@ -183,7 +183,7 @@ def wrap_in_deep_supervision(loss_fn):
             losses.append(
                 loss_fn(output, F.adaptive_max_pool2d(labels, output.shape[-2:]))
             )
-        return sum(losses) / len(losses)
+        return sum(losses) / len(losses)  # type: ignore
 
     return wrapper_loss_fn
 
