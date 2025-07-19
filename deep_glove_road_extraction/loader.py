@@ -47,7 +47,7 @@ class CustomDataset(Dataset):
         base_ds = md.CacheDataset(
             data_list,
             transform=cfg.static_transforms,
-            cache_rate=cfg.cache_rate // 2,
+            cache_rate=cfg.cache_rate,
             copy_cache=False,
         )
         transform = cfg.train_aug if mode == "train" else None
