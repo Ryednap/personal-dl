@@ -7,5 +7,5 @@ cfg.cache_rate = 0.01
 cfg.enable_deep_supervision = True
 cfg.loss_type = "bce_dice"
 cfg.model_type = "flexible-unet"
-cfg.backbone = BackboneEnum.EFFNET_B1
+cfg.backbone = BackboneEnum.EFFNET_B2
 cfg.pretrained = True
