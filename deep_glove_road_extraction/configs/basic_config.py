@@ -66,7 +66,6 @@ cfg.static_transforms = mt.Compose(
 
 cfg.train_aug = mt.Compose(
     [
-        mt.ToDeviced(keys=["image", "label"], device=device),
         mt.RandCropByPosNegLabeld(
             keys=["image", "label"],
             spatial_size=cfg.patch_size,
@@ -78,6 +77,7 @@ cfg.train_aug = mt.Compose(
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
         mt.RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=1),
         mt.RandRotate90d(keys=["image", "label"], prob=0.5, spatial_axes=(0, 1)),
+        mt.ToTensord(keys=["image", "label"], dtype=torch.float32),
     ]
 )
 
