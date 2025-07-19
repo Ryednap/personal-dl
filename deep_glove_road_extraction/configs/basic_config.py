@@ -58,10 +58,14 @@ cfg.static_transforms = mt.Compose(
             ensure_channel_first=True,
         ),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
-        mt.EnsureTyped(
+        # mt.EnsureTyped(
+        #     keys=["image", "label"],
+        #     device=device,
+        #     track_meta=False,
+        # ),
+        mt.ToDeviced(
             keys=["image", "label"],
             device=device,
-            track_meta=False,
         ),
         mt.AsDiscreted(keys="label", threshold=128),
         mt.NormalizeIntensityd(keys=["image"]),
