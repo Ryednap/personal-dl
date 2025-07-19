@@ -57,7 +57,6 @@ cfg.static_transforms = mt.Compose(
             dtype=np.uint8,
             ensure_channel_first=True,
         ),
-        mt.ToDeviced(keys=["image", "label"], device=device),
         mt.AsDiscreted(keys="label", threshold=128),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
         mt.NormalizeIntensityd(keys=["image"]),
@@ -66,6 +65,7 @@ cfg.static_transforms = mt.Compose(
 
 cfg.train_aug = mt.Compose(
     [
+        mt.ToDeviced(keys=["image", "label"], device=device),
         # mt.RandSpatialCropSamplesd(
         #     keys=["image", "label"],
         #     roi_size=cfg.patch_size,
