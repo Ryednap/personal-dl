@@ -58,7 +58,6 @@ cfg.static_transforms = mt.Compose(
             ensure_channel_first=True,
         ),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
-        mt.EnsureTyped(keys=["image", "label"], device=device, track_meta=False),
         mt.AsDiscreted(keys="label", threshold=128),
         mt.NormalizeIntensityd(keys=["image"]),
         mt.FgBgToIndicesd(
@@ -66,6 +65,12 @@ cfg.static_transforms = mt.Compose(
             fg_postfix="_fg",
             bg_postfix="_bg",
             image_key="image",
+        ),
+        mt.EnsureTyped(
+            keys=["image", "label"],
+            device=device,
+            track_meta=False,
+            dtype=torch.float32,
         ),
     ]
 )
