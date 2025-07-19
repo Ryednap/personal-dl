@@ -2,6 +2,7 @@ import os
 import numpy as np
 import torch
 from types import SimpleNamespace
+from monai import data as md
 from monai import transforms as mt
 
 
@@ -51,6 +52,7 @@ cfg.model_type = None
 cfg.enable_deep_supervision = False
 
 
+md.set_track_meta(False)  # Disable metadata tracking for performance
 cfg.static_transforms = mt.Compose(
     [
         mt.LoadImaged(
@@ -59,7 +61,6 @@ cfg.static_transforms = mt.Compose(
             ensure_channel_first=True,
             simple_keys=True,
             reader="PILReader",
-            set_track_meta=False,
         ),
         mt.Lambdad(keys="label", func=lambda x: x[0:1]),
         mt.ToDeviced(
