@@ -28,7 +28,7 @@ def main(exp_name: str, config: str):
             raise ValueError("Unknown config")
 
     run = wandb.init(
-        project="flood-area-segmentation",
+        project="deep-glove-extraction",
         job_type="online",
         name=exp_name,
         config=vars(cfg),
