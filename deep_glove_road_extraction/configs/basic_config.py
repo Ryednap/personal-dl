@@ -26,7 +26,7 @@ cfg.disable_tqdm = False
 
 cfg.patch_size = (320, 320)
 cfg.val_patch_size = (356, 356)
-cfg.batch_size = 4
+cfg.batch_size = 8
 cfg.sub_batch_size = 4  # effective batch size becomes 32
 cfg.num_workers = 0
 cfg.lr = 0.002
