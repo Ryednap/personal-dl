@@ -47,14 +47,13 @@ def _get_train_loader(cfg, metadata):
         mask_paths=mask_paths,
         mode="train",
     )
-    return ThreadDataLoader(
+    return DataLoader(
         dataset,
         batch_size=cfg.batch_size,
+        num_workers=2,
         shuffle=True,
-        num_workers=os.cpu_count(),
         collate_fn=collate_fn,
         drop_last=True,
-        use_thread_workers=True,
     )
 
 
