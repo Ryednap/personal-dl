@@ -52,7 +52,7 @@ def _get_train_loader(cfg, metadata):
         batch_size=cfg.batch_size,
         num_workers=0,
         shuffle=True,
-        collate_fn=collate_fn,
+        # collate_fn=collate_fn,
         # drop_last=True,
     )
 
