@@ -34,7 +34,6 @@ def train_iter(
         pbar = tqdm(
             train_loader,
             total=cfg.max_epochs * len(train_loader),
-            desc="Training (Warmup phase)",
             unit="batch",
             disable=cfg.disable_tqdm,
         )
@@ -56,7 +55,7 @@ def train_iter(
         fabric.log_dict(val_metric, step=total_itr + 1)
         iou_metric = val_metric["iou_metric"]
         loss_history.append(iou_metric)
-        
+
         if iou_metric > best_validation:
             best_validation = iou_metric
             cfg.logger.info("Found new best %.5f", best_validation)
@@ -108,10 +107,6 @@ def train_iter(
                         "val_metric": loss_history[-1] if loss_history else "N/A",
                     }
                 )
-                if total_itr > cfg.warmup_iters:
-                    pbar.set_description("Training (constant LR phase)")
-                if total_itr > cfg.constant_iters + cfg.warmup_iters:
-                    pbar.set_description("Training (exponential decay phase)")
 
     return loss_history, lr_history
 
