@@ -35,11 +35,10 @@ cfg.precision = "32"
 cfg.lr = 0.002
 cfg.optimizer = "adamw"
 cfg.weight_decay = 1e-4
-cfg.max_iters = 31125  # 25 epochs
-cfg.warmup_iters = 2490  # 2 epochs
-cfg.constant_iters = 3735  # 3 epochs
+cfg.max_epochs = 30
+cfg.warmup_epochs = 2
+cfg.constant_epochs = 3
 cfg.exp_gamma = 0.9998
-cfg.val_interval = 1245
 cfg.enable_deep_supervision = False
 
 cfg.model_save_path = os.path.join(

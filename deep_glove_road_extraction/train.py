@@ -33,7 +33,7 @@ def train_iter(
     if fabric.is_global_zero:
         pbar = tqdm(
             train_loader,
-            total=cfg.max_iters,
+            total=cfg.max_epochs * len(train_loader),
             desc="Training (Warmup phase)",
             unit="batch",
             disable=cfg.disable_tqdm,
@@ -188,14 +188,6 @@ def train(cfg):
     optimizer = utils.get_optimizer(cfg, model)
     model, optimizer = fabric.setup(model, optimizer)
 
-    scheduler = utils.get_scheduler(
-        optimizer,
-        max_iters=cfg.max_iters,
-        warmup_iters=cfg.warmup_iters,
-        constant_iters=cfg.constant_iters,
-        exp_gamma=cfg.exp_gamma,
-    )
-
     cfg.logger.info("Reading metadata")
     metadata = pd.read_csv(os.path.join(cfg.data_dir, "metadata.csv"))
     metadata = metadata[metadata["split"] == "train"].reset_index(drop=True)
@@ -216,6 +208,15 @@ def train(cfg):
     cfg.logger.info(f"Total iterations in one epoch: {len(train_loader)}")
 
     cfg.logger.info("Starting training loop...")
+
+    scheduler = utils.get_scheduler(
+        optimizer,
+        max_iters=cfg.max_epochs * len(train_loader),
+        warmup_iters=cfg.warmup_epochs * len(train_loader),
+        constant_iters=cfg.constant_epochs * len(train_loader),
+        exp_gamma=cfg.exp_gamma,
+    )
+
     loss_history, lr_history = train_iter(
         cfg,
         model,
