@@ -104,7 +104,7 @@ def train_iter(
                     {
                         "lr": optimizer.param_groups[0]["lr"],
                         "loss": loss.item(),
-                        "avg_loss": total_loss / (itr + 1),
+                        "avg_loss": total_loss / total_itr,
                         "val_metric": loss_history[-1] if loss_history else "N/A",
                     }
                 )
