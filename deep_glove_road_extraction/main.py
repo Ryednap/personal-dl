@@ -56,7 +56,7 @@ def main(exp_name: str, config: str):
 
     fabric = Fabric(
         accelerator="cuda",
-        strategy="ddp" if cfg.distributed else "auto",
+        strategy="ddp_find_unused_parameters_true" if cfg.distributed else "auto",
         devices=torch.cuda.device_count(),
         precision=cfg.precision,
         loggers=[logger],
