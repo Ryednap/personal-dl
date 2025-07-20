@@ -3,12 +3,13 @@ import torch
 import torch.nn.functional as F
 import numpy as np
 import torch.optim as optim
+from monai import transforms as mt
 from torch.utils.data import DataLoader
 from monai.networks import nets as monai_nets
 from monai.losses import DiceLoss, DiceFocalLoss, DiceCELoss, FocalLoss
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
 from pytorch_toolbelt.optimization.lr_schedules import GradualWarmupScheduler
-from loader import CustomDataset, collate_fn
+from loader import CustomDataset, collate_fn, CustomLoadImaged
 
 
 def seed_all(cfg):
@@ -25,12 +26,7 @@ def seed_all(cfg):
     random.seed(cfg.seed)
     np.random.seed(cfg.seed)
 
-
-def get_device():
-    """
-    Returns the appropriate device for training (GPU if available, otherwise CPU).
-    """
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cfg.logger.info(f"Set seed to {cfg.seed} for reproducibility.")
 
 
 def _get_train_loader(cfg, metadata):
@@ -56,7 +52,6 @@ def _get_valid_loader(cfg, metadata):
     image_paths = metadata["sat_image_path"].tolist()
     mask_paths = metadata["mask_path"].tolist()
     print("Total samples in validation: ", len(mask_paths))
-
 
     dataset = CustomDataset(
         cfg=cfg,
@@ -231,7 +226,7 @@ def _get_monai_model():
         num_res_units=2,
         norm="BATCH",
         bias=False,
-    ).to(get_device())
+    )
 
 
 def get_model(cfg):
@@ -245,7 +240,7 @@ def get_model(cfg):
                 in_channels=3,
                 num_classes=1,
                 deep_supervision=cfg.enable_deep_supervision,
-            ).to(get_device())
+            )
 
         case "flexible-unet":
             from models.flexible_unet import FlexibleUnet
@@ -256,9 +251,47 @@ def get_model(cfg):
                 decoder_channels=(512, 256, 128, 64, 32),
                 backbone=cfg.backbone,
                 pretrained=cfg.pretrained,
-            ).to(get_device())
+            )
         case _:
             raise ValueError(f"Unknown model type : {cfg.model_type}")
 
     print(f"Total parameters : {human_format(count_parameters(model))}")
     return model
+
+
+def get_transforms(cfg, mode="train"):
+    transforms = [
+        CustomLoadImaged(keys=["image", "label"], device=cfg.fabric.device),
+        mt.NormalizeIntensityd(keys=["image"]),
+    ]
+
+    if mode == "train":
+        transforms.extend(
+            [
+                mt.RandCropByPosNegLabeld(
+                    keys=["image", "label"],
+                    spatial_size=cfg.patch_size,
+                    num_samples=cfg.sub_batch_size,
+                    pos=0.60,
+                    neg=0.40,
+                    label_key="label",
+                ),
+                mt.RandFlipd(
+                    keys=["image", "label"],
+                    prob=0.5,
+                    spatial_axis=0,
+                ),
+                mt.RandFlipd(
+                    keys=["image", "label"],
+                    prob=0.5,
+                    spatial_axis=1,
+                ),
+                mt.RandRotate90d(
+                    keys=["image", "label"],
+                    prob=0.5,
+                    spatial_axes=(0, 1),
+                ),
+            ]
+        )
+
+    return transforms

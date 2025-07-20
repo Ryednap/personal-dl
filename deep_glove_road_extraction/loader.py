@@ -1,10 +1,13 @@
-from typing import Literal
+from typing import Literal, Sequence
+import numpy as np
 import torch
 import os
 import cv2
 from torch.utils.data import Dataset
 from monai import data as md
+from monai import transforms as mt
 
+import utils
 
 cv2.setNumThreads(0)
 
@@ -42,16 +45,14 @@ class CustomDataset(Dataset):
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
 
-        base_ds = md.CacheDataset(
+        transforms = utils.get_transforms(cfg=cfg, mode=mode)
+        self.monai_ds = md.CacheDataset(
             data_list,
-            transform=cfg.static_transforms,
+            transform=transforms,
             cache_rate=cfg.cache_rate,
             copy_cache=False,
-            num_workers=os.cpu_count(),
+            num_workers=os.cpu_count() // torch.cuda.device_count(),
         )
-        transform = cfg.train_aug if mode == "train" else None
-
-        self.monai_ds = md.Dataset(base_ds, transform=transform)
 
     def __len__(self):
         return len(self.monai_ds)
@@ -74,4 +75,21 @@ class CustomDataset(Dataset):
             # Need to add an extra dimension (1, 1, H, W)
             "input": input_images.unsqueeze(0),
             "label": input_labels.unsqueeze(0),
+        }
+
+
+class CustomLoadImaged(mt.transform.Transform):
+    def __init__(self, keys: Sequence[str], device):
+        super().__init__()
+        self.keys = keys
+        self.device = device
+
+    def __call__(self, data):
+        image = cv2.imread(data["image"], cv2.IMREAD_COLOR_RGB).transpose(2, 0, 1)
+        mask = cv2.imread(data["label"], cv2.IMREAD_GRAYSCALE)[np.newaxis, :, :]
+        mask = np.where(mask >= 128, 1, 0)
+
+        return {
+            "image": torch.from_numpy(image).to(self.device),
+            "label": torch.from_numpy(mask).to(self.device, dtype=torch.float32),
         }

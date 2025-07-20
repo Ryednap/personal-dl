@@ -1,8 +1,14 @@
+import os
 import click
 import wandb
+import torch
+from lightning import Fabric
+from lightning.pytorch.loggers import WandbLogger
+from lightning.pytorch.callbacks import ModelCheckpoint
 
 from train import train
 from utils import seed_all
+from logger import init_logger
 
 
 @click.command()
@@ -27,15 +33,44 @@ def main(exp_name: str, config: str):
         case _:
             raise ValueError("Unknown config")
 
-    run = wandb.init(
+    logger = WandbLogger(
         project="deep-glove-reoad-extraction",
         job_type="online",
         name=exp_name,
         config=vars(cfg),
     )
+    checkpoint_callback = ModelCheckpoint(
+        monitor="val_iou_metric",
+        mode="max",
+        save_top_k=1,
+        save_last=True,
+        filename="{epoch:02d}-{val_iou_metric:.4f}",
+        dirpath=cfg.model_save_path,
+    )
 
+    os.environ["OMP_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    os.environ["NUMEXPR_NUM_THREADS"] = "1"
+
+    fabric = Fabric(
+        accelerator="cuda",
+        strategy="ddp" if cfg.distributed else "auto",
+        devices=torch.cuda.device_count(),
+        precision=cfg.precision,
+        loggers=[logger],
+        callbacks=[checkpoint_callback],
+    )
+    fabric.seed_everything(seed=cfg.seed, workers=True)
+    fabric.launch()
+
+    cfg.fabric = fabric
+    cfg.logger = init_logger(
+        name="deep_glove_road_extraction", is_rank_zero=fabric.is_global_zero
+    )
     seed_all(cfg)
-    train(cfg, run=run)
+    train(cfg)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ from torch import Tensor
 import wandb
 from wandb.sdk.wandb_run import Run
 import matplotlib.pyplot as plt
+from lightning import Fabric
 
 has_interactive = False
 try:
@@ -13,7 +14,7 @@ except Exception:
 
 def visualize_batch_predictions_wandb(
     name: str,
-    run: Run,
+    fabric: Fabric,
     images: Tensor,
     labels: Tensor,
     predictions: Tensor,
@@ -32,7 +33,7 @@ def visualize_batch_predictions_wandb(
         wb_images.append(wandb.Image(lbl_np, caption="Ground Truth"))
         wb_images.append(wandb.Image(pred_np, caption="Prediction"))
 
-    run.log({name: wb_images}, step=step)
+    fabric.log_dict({name: wb_images}, step=step)
 
 
 def visualize_batch_predictions(image, label, predictions, filename):

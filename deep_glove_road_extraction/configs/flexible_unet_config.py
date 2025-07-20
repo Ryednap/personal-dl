@@ -9,3 +9,4 @@ cfg.loss_type = "bce_dice"
 cfg.model_type = "flexible-unet"
 cfg.backbone = BackboneEnum.EFFNET_B2
 cfg.pretrained = True
+cfg.distributed = True
