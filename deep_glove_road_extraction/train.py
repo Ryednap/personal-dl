@@ -51,68 +51,67 @@ def train_iter(
     lr_history = []
     best_validation = 0.0
 
-    for itr, batch in enumerate(pbar):
-        total_itr += 1
+    for _ in range(cfg.max_epochs):
+        val_metric = validate(cfg, model, val_loader, step=total_itr + 1)
+        fabric.log_dict(val_metric, step=total_itr + 1)
+        iou_metric = val_metric["iou_metric"]
+        loss_history.append(iou_metric)
+        
+        if iou_metric > best_validation:
+            best_validation = iou_metric
+            cfg.logger.info("Found new best %.5f", best_validation)
 
-        images = batch["input"]
-        labels = batch["label"]
+        model.train()
+        for batch in pbar:
+            total_itr += 1
 
-        optimizer.zero_grad()
+            images = batch["input"]
+            labels = batch["label"]
 
-        outputs = model(images)
-        if cfg.debug:
-            logging.debug(
-                "images: %s labels: %s outputs: %s"
-                % (images.shape, labels.shape, outputs.shape)
-            )
+            optimizer.zero_grad()
 
-        loss = loss_fn(outputs, labels)
+            outputs = model(images)
+            if cfg.debug:
+                logging.debug(
+                    "images: %s labels: %s outputs: %s"
+                    % (images.shape, labels.shape, outputs.shape)
+                )
 
-        cfg.fabric.backward(loss)
-        optimizer.step()
+            loss = loss_fn(outputs, labels)
 
-        if scheduler is not None:
-            scheduler.step()
+            cfg.fabric.backward(loss)
+            optimizer.step()
 
-        total_loss += loss.item()
+            if scheduler is not None:
+                scheduler.step()
 
-        if itr % 200 == 0:
+            total_loss += loss.item()
 
-            fabric.log_dict(
-                {
-                    "lr": optimizer.param_groups[0]["lr"],
-                    "train_loss": loss.item(),
-                },
-                step=itr + 1,
-            )
+            if total_itr % 200 == 0:
 
-        if itr % cfg.val_interval == 0:
-            val_metric = validate(cfg, model, val_loader, step=itr + 1)
-            fabric.log_dict(val_metric, step=itr + 1)
+                fabric.log_dict(
+                    {
+                        "lr": optimizer.param_groups[0]["lr"],
+                        "train_loss": loss.item(),
+                    },
+                    step=total_itr,
+                )
 
-            iou_metric = val_metric["iou_metric"]
-            loss_history.append(iou_metric)
-            if iou_metric > best_validation:
-                best_validation = iou_metric
-                cfg.logger.info("Found new best %.5f", best_validation)
+            lr_history.append(optimizer.param_groups[0]["lr"])
 
-            model.train()  # Switch back to training mode after validation
-
-        lr_history.append(optimizer.param_groups[0]["lr"])
-
-        if fabric.is_global_zero:
-            pbar.set_postfix(
-                {
-                    "lr": optimizer.param_groups[0]["lr"],
-                    "loss": loss.item(),
-                    "avg_loss": total_loss / (itr + 1),
-                    "val_metric": loss_history[-1] if loss_history else "N/A",
-                }
-            )
-            if total_itr > cfg.warmup_iters:
-                pbar.set_description("Training (constant LR phase)")
-            if total_itr > cfg.constant_iters + cfg.warmup_iters:
-                pbar.set_description("Training (exponential decay phase)")
+            if fabric.is_global_zero:
+                pbar.set_postfix(
+                    {
+                        "lr": optimizer.param_groups[0]["lr"],
+                        "loss": loss.item(),
+                        "avg_loss": total_loss / (itr + 1),
+                        "val_metric": loss_history[-1] if loss_history else "N/A",
+                    }
+                )
+                if total_itr > cfg.warmup_iters:
+                    pbar.set_description("Training (constant LR phase)")
+                if total_itr > cfg.constant_iters + cfg.warmup_iters:
+                    pbar.set_description("Training (exponential decay phase)")
 
     return loss_history, lr_history
 
