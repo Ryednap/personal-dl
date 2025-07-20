@@ -10,3 +10,4 @@ cfg.model_type = "flexible-unet"
 cfg.backbone = BackboneEnum.EFFNET_B2
 cfg.pretrained = True
 cfg.distributed = True
+cfg.batch_size = 2
