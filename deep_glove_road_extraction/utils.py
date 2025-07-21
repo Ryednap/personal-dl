@@ -255,6 +255,14 @@ def get_model(cfg):
         case _:
             raise ValueError(f"Unknown model type : {cfg.model_type}")
 
+    if cfg.compile_model:
+        try:
+            model.compile(mode="reduce-overhead")
+        except Exception as e:
+            cfg.logger.error(
+                f"Failed to compile model with error: {e}. Continuing without compilation."
+            )
+
     print(f"Total parameters : {human_format(count_parameters(model))}")
     return model
 

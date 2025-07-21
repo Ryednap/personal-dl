@@ -24,6 +24,7 @@ if "KAGGLE_KERNEL_RUN_TYPE" in os.environ:
     cfg.cache_dir = "/kaggle/working/cache"
 
 
+cfg.compile_model = False
 cfg.train_ratio = 0.80
 cfg.cache_rate = 0.10
 cfg.patch_size = (320, 320)

@@ -1,3 +1,4 @@
+import torch
 from configs.basic_config import cfg
 from models.flexible_unet import BackboneEnum
 
@@ -14,5 +15,5 @@ cfg.constant_epochs = 4
 
 cfg.enable_deep_supervision = True
 cfg.pretrained = True
-cfg.distributed = True
-cfg.batch_size = 2
+cfg.distributed = torch.cuda.device_count() > 1
+cfg.batch_size = 4 // torch.cuda.device_count()
