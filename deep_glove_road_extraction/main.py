@@ -38,9 +38,10 @@ def main(exp_name: str, config: str):
         job_type="online",
         name=exp_name,
         config=vars(cfg),
+        log_model="all",
     )
     checkpoint_callback = ModelCheckpoint(
-        monitor="val_iou_metric",
+        monitor="iou_metric",
         mode="max",
         save_top_k=1,
         save_last=True,

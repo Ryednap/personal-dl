@@ -147,7 +147,12 @@ class FlexibleUnet(nn.Module):
         if self.training:
             return seg_outputs
         else:
-            return F.interpolate(input=seg_outputs[-1], scale_factor=2, mode="nearest")
+            return F.interpolate(
+                input=seg_outputs[-1],
+                scale_factor=2,
+                mode="bilinear",
+                align_corners=True,
+            )
 
 
 if __name__ == "__main__":

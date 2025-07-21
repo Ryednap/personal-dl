@@ -2,7 +2,6 @@ import os
 import random
 import pandas as pd
 import torch
-import logging
 from tqdm import tqdm
 from monai import transforms as mt
 from monai.inferers.utils import sliding_window_inference
@@ -13,10 +12,7 @@ from monai.inferers.utils import sliding_window_inference
 from lightning import Fabric
 
 import utils
-from plotting import (
-    plot_training_curves,
-    visualize_batch_predictions_wandb,
-)
+from plotting import visualize_batch_predictions_wandb
 
 
 def train_iter(
@@ -26,7 +22,7 @@ def train_iter(
     val_loader,
     optimizer,
     scheduler=None,
-):
+) -> None:
     model.train()
     fabric: Fabric = cfg.fabric
 
@@ -46,19 +42,20 @@ def train_iter(
 
     total_loss = 0.0
     total_itr = 0
-    loss_history = []
-    lr_history = []
     best_validation = 0.0
+    last_validation = "N/A"
 
     for _ in range(cfg.max_epochs):
         val_metric = validate(cfg, model, val_loader, step=total_itr + 1)
         fabric.log_dict(val_metric, step=total_itr + 1)
-        iou_metric = val_metric["iou_metric"]
-        loss_history.append(iou_metric)
+        last_validation = val_metric["iou_metric"]
 
-        if iou_metric > best_validation:
-            best_validation = iou_metric
-            cfg.logger.info("Found new best %.5f", best_validation)
+        if last_validation > best_validation:
+            best_validation = last_validation
+            cfg.logger.warn("Found new best %.5f", best_validation)
+
+        if cfg.distributed:
+            train_loader.sampler.set_epoch(total_itr)
 
         model.train()
         for batch in pbar:
@@ -71,7 +68,7 @@ def train_iter(
 
             outputs = model(images)
             if cfg.debug:
-                logging.debug(
+                cfg.logger.debug(
                     "images: %s labels: %s outputs: %s"
                     % (images.shape, labels.shape, outputs.shape)
                 )
@@ -86,17 +83,21 @@ def train_iter(
 
             total_loss += loss.item()
 
-            if total_itr % 200 == 0:
-
+            if total_itr % 200 == 0 and fabric.is_global_zero:
+                current_train_loss = fabric.all_reduce(loss.detach(), "mean").item()
                 fabric.log_dict(
                     {
                         "lr": optimizer.param_groups[0]["lr"],
-                        "train_loss": loss.item(),
+                        "train_loss": current_train_loss,
                     },
                     step=total_itr,
                 )
-
-            lr_history.append(optimizer.param_groups[0]["lr"])
+                cfg.logger.info(
+                    "Step %d: loss = %.4f, lr = %.6f",
+                    total_itr,
+                    current_train_loss,
+                    optimizer.param_groups[0]["lr"],
+                )
 
             if fabric.is_global_zero:
                 pbar.set_postfix(
@@ -104,15 +105,13 @@ def train_iter(
                         "lr": optimizer.param_groups[0]["lr"],
                         "loss": loss.item(),
                         "avg_loss": total_loss / total_itr,
-                        "val_metric": loss_history[-1] if loss_history else "N/A",
+                        "val_metric": last_validation,
                     }
                 )
 
-    return loss_history, lr_history
-
 
 @torch.no_grad()
-def validate(cfg, model, dataloader, step):
+def validate(cfg, model, dataloader, step) -> dict[str, float]:
 
     model.eval()
     fabric: Fabric = cfg.fabric
@@ -127,7 +126,11 @@ def validate(cfg, model, dataloader, step):
     )
 
     post_trans = mt.Compose(
-        [mt.Activations(sigmoid=True), mt.AsDiscrete(threshold=0.5)]
+        [
+            mt.Activations(sigmoid=True),
+            mt.AsDiscrete(threshold=0.5),
+            mt.RemoveSmallObjects(min_size=16, connectivity=2),
+        ]
     )
 
     for batch in dataloader:
@@ -175,7 +178,7 @@ def validate(cfg, model, dataloader, step):
     }
 
 
-def train(cfg):
+def train(cfg) -> None:
 
     fabric = cfg.fabric
     model = utils.get_model(cfg)
@@ -211,7 +214,7 @@ def train(cfg):
         exp_gamma=cfg.exp_gamma,
     )
 
-    loss_history, lr_history = train_iter(
+    train_iter(
         cfg,
         model,
         train_loader,
@@ -221,4 +224,3 @@ def train(cfg):
     )
 
     cfg.logger.info("Training completed successfully.")
-    plot_training_curves(loss_history, lr_history)
