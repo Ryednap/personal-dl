@@ -45,6 +45,7 @@ def _get_train_loader(cfg, metadata):
         num_workers=0,
         shuffle=True,
         collate_fn=collate_fn,
+        drop_last=cfg.compile_model,  # Drop last batch if compiling model
     )
 
 

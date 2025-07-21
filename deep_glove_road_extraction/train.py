@@ -46,17 +46,6 @@ def train_iter(
     last_validation = "N/A"
 
     for _ in range(cfg.max_epochs):
-        val_metric = validate(cfg, model, val_loader, step=total_itr + 1)
-        fabric.log_dict(val_metric, step=total_itr + 1)
-        last_validation = val_metric["iou_metric"]
-
-        if last_validation > best_validation:
-            best_validation = last_validation
-            cfg.logger.warn("Found new best %.5f", best_validation)
-
-        if cfg.distributed:
-            train_loader.sampler.set_epoch(total_itr)
-
         model.train()
         for batch in pbar:
             total_itr += 1
@@ -108,6 +97,17 @@ def train_iter(
                         "val_metric": last_validation,
                     }
                 )
+
+        val_metric = validate(cfg, model, val_loader, step=total_itr)
+        fabric.log_dict(val_metric, step=total_itr)
+        last_validation = val_metric["iou_metric"]
+
+        if last_validation > best_validation:
+            best_validation = last_validation
+            cfg.logger.warn("Found new best %.5f", best_validation)
+
+        if cfg.distributed:
+            train_loader.sampler.set_epoch(total_itr)
 
 
 @torch.no_grad()
