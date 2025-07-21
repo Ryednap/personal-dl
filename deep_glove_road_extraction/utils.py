@@ -257,6 +257,7 @@ def get_model(cfg):
 
     if cfg.compile_model:
         try:
+            cfg.logger.info("Compiling model for performance optimization.")
             model.compile(mode="reduce-overhead")
         except Exception as e:
             cfg.logger.error(
