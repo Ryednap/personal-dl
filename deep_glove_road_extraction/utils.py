@@ -11,6 +11,7 @@ from monai.losses import DiceLoss, DiceFocalLoss, DiceCELoss, FocalLoss
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
 from pytorch_toolbelt.optimization.lr_schedules import GradualWarmupScheduler
 from loader import CustomDataset, collate_fn, CustomLoadImaged
+import torch.distributed as dist
 
 
 def seed_all(cfg):
@@ -256,6 +257,18 @@ def get_model(cfg):
             )
         case _:
             raise ValueError(f"Unknown model type : {cfg.model_type}")
+
+    if cfg.sync_batchnorm:
+        process_group = (
+            dist.new_group(list(range(torch.cuda.device_count())))
+            if dist.is_available() and dist.is_initialized()
+            else None
+        )
+        cfg.logger.info(f"Wrapping model with SyncBatchNorm for distributed process_group: {process_group}.")
+
+        model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(
+            model, process_group=list(range(torch.cuda.device_count()))
+        )
 
     if cfg.compile_model:
         try:

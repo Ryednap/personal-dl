@@ -1,11 +1,8 @@
 import os
 import click
-import wandb
 import torch
 from lightning import Fabric
 from lightning.pytorch.loggers import WandbLogger
-from lightning.pytorch.callbacks import ModelCheckpoint
-from lightning.pytorch.plugins import TorchSyncBatchNorm
 
 from train import train
 from utils import seed_all
@@ -54,7 +51,6 @@ def main(exp_name: str, config: str):
         devices=torch.cuda.device_count(),
         precision=cfg.precision,
         loggers=[logger],
-        plugins=[TorchSyncBatchNorm()] if cfg.sync_batchnorm else None,
     )
     fabric.launch()
     fabric.seed_everything(seed=cfg.seed, workers=True)
