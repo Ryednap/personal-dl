@@ -61,7 +61,7 @@ def main(exp_name: str, config: str):
     cfg.logger = init_logger(
         name="deep_glove_road_extraction", is_rank_zero=fabric.is_global_zero
     )
-    cfg.logger.info(f"Running experiment: {exp_name}, distributed: {cfg.distributed}, device: {fabric.device}, precision: {cfg.precision} backend: {torch.dist.get_backend()}")
+    cfg.logger.info(f"Running experiment: {exp_name}, distributed: {cfg.distributed}, device: {fabric.device}, precision: {cfg.precision}")
 
     seed_all(cfg)
     train(cfg)
