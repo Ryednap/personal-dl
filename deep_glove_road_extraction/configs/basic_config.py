@@ -12,6 +12,7 @@ cfg.model_type = None
 
 cfg.debug = False
 cfg.distributed = False
+cfg.sync_batchnorm = False
 cfg.disable_tqdm = False
 cfg.seed = 73
 cfg.deterministic = False
@@ -27,8 +28,8 @@ if "KAGGLE_KERNEL_RUN_TYPE" in os.environ:
 cfg.compile_model = False
 cfg.train_ratio = 0.80
 cfg.cache_rate = 0.10
-cfg.patch_size = (320, 320)
-cfg.val_patch_size = (356, 356)
+cfg.patch_size = (416, 416)
+cfg.val_patch_size = (448, 448)
 cfg.batch_size = 4
 cfg.sub_batch_size = 8  # effective batch size becomes 32
 cfg.precision = "32"

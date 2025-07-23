@@ -1,3 +1,4 @@
+import wandb
 import random
 import torch
 import torch.nn.functional as F
@@ -256,10 +257,14 @@ def get_model(cfg):
         case _:
             raise ValueError(f"Unknown model type : {cfg.model_type}")
 
+    if cfg.sync_batchnorm:
+        cfg.logger.info("Wrapping model with SyncBatchNorm for distributed training.")
+        model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
+
     if cfg.compile_model:
         try:
             cfg.logger.info("Compiling model for performance optimization.")
-            model.compile(mode="reduce-overhead")
+            model.compile(mode="max-overtune")
         except Exception as e:
             cfg.logger.error(
                 f"Failed to compile model with error: {e}. Continuing without compilation."
@@ -305,3 +310,33 @@ def get_transforms(cfg, mode="train"):
         )
 
     return transforms
+
+
+def save_model(fabric, model, cfg, step=None, iou_metric=None):
+    """
+    Saves the model state dictionary to the specified path and logs it to wandb
+    """
+
+    if not fabric.is_global_zero:
+        return
+
+    save_suffix = ""
+    if step is not None:
+        save_suffix = f"_step_{step}"
+    if iou_metric is not None:
+        save_suffix += f"_iou_{iou_metric:.4f}"
+
+    save_path = (
+        f"{cfg.model_save_path}/{cfg.model_type}_{cfg.backbone.value}{save_suffix}.pth"
+    )
+    fabric.save({"model": model}, save_path)
+
+    artificat = wandb.Artifact(
+        name=f"{cfg.model_type}_{cfg.backbone.value}{save_suffix}",
+        type="model",
+        description="Trained model for road extraction",
+    )
+    artificat.add_file(save_path)
+    wandb.log_artifact(artificat)
+
+    cfg.logger.info(f"Model saved at {save_path}")

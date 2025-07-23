@@ -104,7 +104,14 @@ def train_iter(
 
         if last_validation > best_validation:
             best_validation = last_validation
-            cfg.logger.warn("Found new best %.5f", best_validation)
+            cfg.logger.warn("Found new best %.5f saving model", best_validation)
+            utils.save_model(
+                fabric=fabric,
+                model=model,
+                cfg=cfg,
+                step=total_itr,
+                iou_metric=best_validation,
+            )
 
         if cfg.distributed:
             train_loader.sampler.set_epoch(total_itr)
@@ -129,7 +136,7 @@ def validate(cfg, model, dataloader, step) -> dict[str, float]:
         [
             mt.Activations(sigmoid=True),
             mt.AsDiscrete(threshold=0.5),
-            mt.RemoveSmallObjects(min_size=16, connectivity=2),
+            mt.RemoveSmallObjects(min_size=64, connectivity=2),
         ]
     )
 

@@ -40,14 +40,6 @@ def main(exp_name: str, config: str):
         config=vars(cfg),
         log_model="all",
     )
-    checkpoint_callback = ModelCheckpoint(
-        monitor="iou_metric",
-        mode="max",
-        save_top_k=1,
-        save_last=True,
-        filename="{epoch:02d}-{val_iou_metric:.4f}",
-        dirpath=cfg.model_save_path,
-    )
 
     os.environ["OMP_NUM_THREADS"] = "1"
     os.environ["MKL_NUM_THREADS"] = "1"
@@ -61,15 +53,16 @@ def main(exp_name: str, config: str):
         devices=torch.cuda.device_count(),
         precision=cfg.precision,
         loggers=[logger],
-        callbacks=[checkpoint_callback],
     )
-    fabric.seed_everything(seed=cfg.seed, workers=True)
     fabric.launch()
+    fabric.seed_everything(seed=cfg.seed, workers=True)
 
     cfg.fabric = fabric
     cfg.logger = init_logger(
         name="deep_glove_road_extraction", is_rank_zero=fabric.is_global_zero
     )
+    cfg.logger.info(f"Running experiment: {exp_name}, distributed: {cfg.distributed}, device: {fabric.device}, precision: {cfg.precision}")
+
     seed_all(cfg)
     train(cfg)
 
