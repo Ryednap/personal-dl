@@ -73,12 +73,7 @@ def train_iter(
             total_loss += loss.item()
 
             if total_itr % 200 == 0 and fabric.is_global_zero:
-                summed_loss = fabric.all_reduce(loss.detach(), "sum")
-                current_train_loss = (
-                    (summed_loss / fabric.world_size).item()
-                    if fabric.world_size > 1
-                    else loss.detach().item()
-                )
+                current_train_loss = fabric.all_reduce(loss.detach(), "mean").item()
                 fabric.log_dict(
                     {
                         "lr": optimizer.param_groups[0]["lr"],

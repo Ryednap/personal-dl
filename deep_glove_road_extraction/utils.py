@@ -270,14 +270,14 @@ def get_model(cfg):
     #         model, process_group=list(range(torch.cuda.device_count()))
     #     )
 
-    if cfg.compile_model:
-        try:
-            cfg.logger.info("Compiling model for performance optimization.")
-            model.compile(mode="max-overtune")
-        except Exception as e:
-            cfg.logger.error(
-                f"Failed to compile model with error: {e}. Continuing without compilation."
-            )
+    # if cfg.compile_model:
+    #     try:
+    #         cfg.logger.info("Compiling model for performance optimization.")
+    #         model.compile(mode="max-overtune")
+    #     except Exception as e:
+    #         cfg.logger.error(
+    #             f"Failed to compile model with error: {e}. Continuing without compilation."
+    #         )
 
     print(f"Total parameters : {human_format(count_parameters(model))}")
     return model
