@@ -2,7 +2,7 @@ import torch
 from configs.basic_config import cfg
 from models.flexible_unet import BackboneEnum
 
-cfg.loss_type = "dice_focal"
+cfg.loss_type = "focal_dice"
 cfg.model_type = "flexible-unet"
 cfg.backbone = BackboneEnum.EFFNET_B5
 
