@@ -259,7 +259,9 @@ def get_model(cfg):
 
     if cfg.sync_batchnorm:
         cfg.logger.info("Wrapping model with SyncBatchNorm for distributed training.")
-        model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
+        model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(
+            model, process_group=list(range(torch.cuda.device_count()))
+        )
 
     if cfg.compile_model:
         try:
