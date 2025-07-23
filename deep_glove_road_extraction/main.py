@@ -44,6 +44,7 @@ def main(exp_name: str, config: str):
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     os.environ["NUMEXPR_NUM_THREADS"] = "1"
+    os.environ["TORCH_DISTRIBUTED_BACKEND"] = "nccl"
 
     fabric = Fabric(
         accelerator="cuda",
