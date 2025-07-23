@@ -54,6 +54,11 @@ def main(exp_name: str, config: str):
     )
     fabric.launch()
     fabric.seed_everything(seed=cfg.seed, workers=True)
+    
+    if torch.dist.is_available() and torch.dist.is_initialized():
+        print(f"Rank {fabric.global_rank}: Distributed initialized with backend {torch.dist.get_backend()}")
+    else:
+        print("Distributed not initialized!")
 
     cfg.fabric = fabric
     cfg.logger = init_logger(
