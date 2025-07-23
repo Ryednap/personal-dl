@@ -39,12 +39,12 @@ def main(exp_name: str, config: str):
         log_model="all",
     )
 
-    os.environ["OMP_NUM_THREADS"] = "1"
-    os.environ["MKL_NUM_THREADS"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
-    os.environ["NUMEXPR_NUM_THREADS"] = "1"
-    os.environ["TORCH_DISTRIBUTED_BACKEND"] = "nccl"
+    # os.environ["OMP_NUM_THREADS"] = "1"
+    # os.environ["MKL_NUM_THREADS"] = "1"
+    # os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    # os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    # os.environ["NUMEXPR_NUM_THREADS"] = "1"
+    # os.environ["TORCH_DISTRIBUTED_BACKEND"] = "nccl"
 
     fabric = Fabric(
         accelerator="cuda",
@@ -53,8 +53,9 @@ def main(exp_name: str, config: str):
         precision=cfg.precision,
         loggers=[logger],
     )
-    fabric.launch()
     fabric.seed_everything(seed=cfg.seed, workers=True)
+    fabric.launch()
+
     
 
     cfg.fabric = fabric
