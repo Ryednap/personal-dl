@@ -36,7 +36,6 @@ def main(exp_name: str, config: str):
         job_type="online",
         name=exp_name,
         config=vars(cfg),
-        log_model="all",
     )
 
     os.environ["OMP_NUM_THREADS"] = "1"
