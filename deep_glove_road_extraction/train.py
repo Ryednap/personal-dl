@@ -17,6 +17,7 @@ from logger import init_logger
 
 
 def _train_dispatch(
+    world_size: int,
     exp_name: str,
     cfg: Config,
     train_data: pd.DataFrame,
@@ -25,7 +26,6 @@ def _train_dispatch(
 
     if cfg.distributed:
         torch.distributed.init_process_group(backend="nccl", init_method="env://")
-        torch.distributed.new_group(np.arange(torch.cuda.device_count()))
         torch.cuda.set_device(utils.get_rank(cfg=cfg))
 
     utils.set_seed(seed=cfg.seed)
@@ -100,14 +100,14 @@ def train(cfg: Config, exp_name: str) -> None:
     train_data = metadata.iloc[train_indices]
     valid_data = metadata.iloc[valid_indices]
     
-    _train_dispatch(exp_name, cfg, train_data, valid_data)
+    # _train_dispatch(exp_name, cfg, train_data, valid_data)
 
-    # print("Spawning distributed training")
-    # if cfg.distributed:
-    #     torch.multiprocessing.spawn(
-    #         _train_dispatch,
-    #         args=(exp_name, cfg, train_data, valid_data),
-    #         nprocs=torch.cuda.device_count(),
-    #     )
-    # else:
-    #     _train_dispatch(1, exp_name, cfg, train_data, valid_data)
+    print("Spawning distributed training")
+    if cfg.distributed:
+        torch.multiprocessing.spawn(
+            _train_dispatch,
+            args=(exp_name, cfg, train_data, valid_data),
+            nprocs=torch.cuda.device_count(),
+        )
+    else:
+        _train_dispatch(1, exp_name, cfg, train_data, valid_data)
