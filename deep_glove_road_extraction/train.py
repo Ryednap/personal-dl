@@ -99,13 +99,15 @@ def train(cfg: Config, exp_name: str) -> None:
 
     train_data = metadata.iloc[train_indices]
     valid_data = metadata.iloc[valid_indices]
+    
+    _train_dispatch(exp_name, cfg, train_data, valid_data)
 
-    print("Spawning distributed training")
-    if cfg.distributed:
-        torch.multiprocessing.spawn(
-            _train_dispatch,
-            args=(exp_name, cfg, train_data, valid_data),
-            nprocs=torch.cuda.device_count(),
-        )
-    else:
-        _train_dispatch(1, exp_name, cfg, train_data, valid_data)
+    # print("Spawning distributed training")
+    # if cfg.distributed:
+    #     torch.multiprocessing.spawn(
+    #         _train_dispatch,
+    #         args=(exp_name, cfg, train_data, valid_data),
+    #         nprocs=torch.cuda.device_count(),
+    #     )
+    # else:
+    #     _train_dispatch(1, exp_name, cfg, train_data, valid_data)
