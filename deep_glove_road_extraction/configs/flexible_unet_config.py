@@ -14,7 +14,7 @@ cfg.constant_epochs = 4
 
 # cfg.precision = "32"
 cfg.disable_tqdm = True
-cfg.compile_model = True
+cfg.compile_model = False
 cfg.enable_deep_supervision = True
 cfg.sync_batchnorm = (
     torch.cuda.device_count() > 2
