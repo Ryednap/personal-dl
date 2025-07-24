@@ -1,5 +1,7 @@
+from dataclasses import dataclass
 import os
 from types import SimpleNamespace
+from typing import Literal
 
 
 cfg = SimpleNamespace()
@@ -52,3 +54,63 @@ cfg.prediction_save_path = os.path.join(
 
 os.makedirs(cfg.model_save_path, exist_ok=True)
 os.makedirs(cfg.prediction_save_path, exist_ok=True)
+
+
+
+# @dataclass(slots=True)
+# class BaseConfig:
+#     debug: bool = False
+#     disable_tqdm: bool = False
+#     distributed: bool = False
+#     sync_batchnorm: bool = False
+
+#     ## Data parameters
+#     seed: int = 73
+#     deterministic: bool = False
+#     train_ratio: float = 0.80
+#     cache_rate: float = 0.10
+#     path_size: tuple[int, int] = (416, 416)
+#     val_patch_size: tuple[int, int] = (448, 448)
+#     batch_size: int = 4
+#     sub_batch_size: int = 8
+
+#     # Directories
+#     data_dir: str = os.path.join(
+#         os.path.dirname(os.path.abspath(__file__)), "../deep-glove-road-extraction"
+#     )
+#     model_save_path: str = os.path.join(
+#         os.path.dirname(os.path.abspath(__file__)), "../model_cache/"
+#     )
+
+#     ## Model parameters
+
+#     lr: float = 0.002
+#     optimizer: str = "adamw"
+#     weight_decay: float = 1e-4
+#     max_epochs: int = 30
+#     warmup_epochs: int = 2
+#     constant_epochs: int = 3
+#     exp_gamma: float = 0.9998
+#     enable_deep_supervision: bool = False
+#     compile_model: bool = False
+#     precision: Literal["32", "32-mixed", "bf16-mixed"] = "32"
+#     model_type: Optional[str] = None  # Need to be overriden
+#     loss_type: Optional[str] = None  # Need to be overriden
+    
+    
+#     # Additional properties to define in the base config
+    
+#     backbone: Optional[str] = None  
+#     pretrained: bool = False
+    
+
+#     def __post_init__(self):
+#         if "KAGGLE_KERNEL_RUN_TYPE" in os.environ:
+#             self.data_dir = "/kaggle/input/deepglobe-road-extraction-dataset"
+
+#         os.makedirs(self.model_save_path, exist_ok=True)
+
+#         if self.model_type is None:
+#             raise ValueError("model_type must be set")
+#         if self.loss_type is None:
+#             raise ValueError("loss_type must be set")
