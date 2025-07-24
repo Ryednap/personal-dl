@@ -17,6 +17,7 @@ from logger import init_logger
 
 
 def _train_dispatch(
+    world_size: int,
     exp_name: str,
     cfg: Config,
     train_data: pd.DataFrame,
@@ -102,4 +103,4 @@ def train(cfg: Config, exp_name: str) -> None:
             nprocs=torch.cuda.device_count(),
         )
     else:
-        _train_dispatch(exp_name, cfg, train_data, valid_data)
+        _train_dispatch(1, exp_name, cfg, train_data, valid_data)
