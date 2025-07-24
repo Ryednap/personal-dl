@@ -17,7 +17,7 @@ from logger import init_logger
 
 
 def _train_dispatch(
-    world_size: int,
+    rank: int,
     exp_name: str,
     cfg: Config,
     train_data: pd.DataFrame,
@@ -25,8 +25,9 @@ def _train_dispatch(
 ):
 
     if cfg.distributed:
+        torch.cuda.set_device(rank)
         torch.distributed.init_process_group(backend="nccl", init_method="env://")
-        torch.cuda.set_device(utils.get_rank(cfg=cfg))
+        
 
     utils.set_seed(seed=cfg.seed)
     rank = utils.get_rank(cfg)
