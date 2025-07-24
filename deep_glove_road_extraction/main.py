@@ -1,12 +1,6 @@
-import os
 import click
-import torch
-from lightning import Fabric
-from lightning.pytorch.loggers import WandbLogger
 
 from train import train
-from utils import seed_all
-from logger import init_logger
 
 
 @click.command()
@@ -21,49 +15,23 @@ def main(exp_name: str, config: str):
 
     match config:
         case "monai-net":
-            from configs.monai_net_config import cfg
+            from configs.monai_net_config import MonaiNetConfig
+            
+            cfg = MonaiNetConfig()
         case "flexible-unet":
-            from configs.flexible_unet_config import cfg
+            from configs.flexible_unet_config import FlexibleUnetConfig
 
+            cfg = FlexibleUnetConfig()
         case "res-unet":
-            from configs.res_unet_config import cfg
+            from configs.res_unet_config import ResUnetConfig
 
+            cfg = ResUnetConfig()
         case _:
             raise ValueError("Unknown config")
 
-    logger = WandbLogger(
-        project="deep-glove-reoad-extraction",
-        job_type="online",
-        name=exp_name,
-        config=vars(cfg),
-    )
 
-    os.environ["OMP_NUM_THREADS"] = "1"
-    os.environ["MKL_NUM_THREADS"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
-    os.environ["NUMEXPR_NUM_THREADS"] = "1"
-    os.environ["TORCH_DISTRIBUTED_BACKEND"] = "nccl"
 
-    fabric = Fabric(
-        accelerator="cuda",
-        strategy="ddp_find_unused_parameters_true" if cfg.distributed else "auto",
-        devices="auto",
-        precision=cfg.precision,
-        loggers=[logger],
-    )
-    fabric.launch()
-    fabric.seed_everything(seed=cfg.seed, workers=True)
-    
-
-    cfg.fabric = fabric
-    cfg.logger = init_logger(
-        name="deep_glove_road_extraction", is_rank_zero=fabric.is_global_zero
-    )
-    cfg.logger.info(f"Running experiment: {exp_name}, distributed: {cfg.distributed}, device: {fabric.device}, precision: {cfg.precision}")
-
-    seed_all(cfg)
-    train(cfg)
+    train(cfg=cfg, exp_name=exp_name)
 
 
 if __name__ == "__main__":

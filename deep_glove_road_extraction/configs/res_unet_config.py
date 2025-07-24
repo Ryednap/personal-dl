@@ -1,10 +1,14 @@
-from configs.basic_config import cfg
+from dataclasses import dataclass
+import torch
+from configs.basic_config import BaseConfig
 
 
-cfg.lr = 0.002
-cfg.cache_rate = 0.01
-cfg.enable_deep_supervision = True
-cfg.loss_type = "bce_dice"
-cfg.model_type = "res-unet"
-# cfg.mixup_alpha = 0.20
-# cfg.weight_decay = 8e-5
+@dataclass(slots=True)
+class ResUnetConfig(BaseConfig):
+    model_type = "res-unet"
+    loss_type = "bce_dice"
+
+    lr = 0.002
+    cache_rate = 0.01
+
+    enable_deep_supervision: bool = True

@@ -28,13 +28,12 @@ class CustomDataset(Dataset):
     def __init__(
         self,
         cfg,
+        device,
         image_paths: list[str],
         mask_paths: list[str],
         mode: Literal["train", "valid"],
     ):
         super().__init__()
-
-        self.cfg = cfg
         self.mode = mode
 
         data_list = [
@@ -45,7 +44,13 @@ class CustomDataset(Dataset):
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
 
-        transforms = utils.get_transforms(cfg=cfg, mode=mode)
+        patch_size = cfg.val_patch_size if mode == "valid" else cfg.path_size
+        transforms = utils.get_transforms(
+            device=device,
+            patch_size=patch_size,
+            sub_batch_size=cfg.sub_batch_size,
+            mode=mode,
+        )
         self.monai_ds = md.CacheDataset(
             data_list,
             transform=transforms,

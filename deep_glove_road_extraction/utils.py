@@ -1,37 +1,62 @@
-import wandb
+import math
+import os
 import random
+import numpy as np
+import wandb
 import torch
 import torch.nn.functional as F
-import numpy as np
 import torch.optim as optim
 from monai import transforms as mt
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Sampler, SequentialSampler
+from torch.utils.data.distributed import DistributedSampler
 from monai.networks import nets as monai_nets
 from monai.losses import DiceLoss, DiceFocalLoss, DiceCELoss, FocalLoss
 from torch.optim.lr_scheduler import ConstantLR, ExponentialLR, SequentialLR
 from pytorch_toolbelt.optimization.lr_schedules import GradualWarmupScheduler
 from loader import CustomDataset, collate_fn, CustomLoadImaged
-import torch.distributed as dist
 
 
-def seed_all(cfg):
-    """
-    Sets the random seed for reproducibility.
-    """
-    torch.manual_seed(cfg.seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(cfg.seed)
-
-    if cfg.deterministic:
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
-    random.seed(cfg.seed)
-    np.random.seed(cfg.seed)
-
-    cfg.logger.info(f"Set seed to {cfg.seed} for reproducibility.")
+from configs.basic_config import Config
 
 
-def _get_train_loader(cfg, metadata):
+def set_seed(seed=1234):
+    random.seed(seed)
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.backends.cudnn.deterministic = False
+    torch.backends.cudnn.benchmark = True
+
+
+def get_rank(cfg):
+    return torch.distributed.get_rank() if cfg.distributed else 0
+
+
+def get_device(cfg):
+    return f"cuda:{get_rank(cfg)}"
+
+
+class OrderedDistributedSampler(Sampler):
+    def __init__(self, dataset, num_replicas=None, rank=None):
+        if num_replicas is None:
+            if not torch.distributed.is_available():
+                raise RuntimeError("Requires distributed package to be available")
+            num_replicas = torch.distributed.get_world_size()
+        if rank is None:
+            if not torch.distributed.is_available():
+                raise RuntimeError("Requires distributed package to be available")
+            rank = torch.distributed.get_rank()
+        self.dataset = dataset
+        self.num_replicas = num_replicas
+        self.rank = rank
+        self.num_samples = int(math.ceil(len(self.dataset) * 1.0 / self.num_replicas))
+        self.total_size = self.num_samples * self.num_replicas
+
+        print("TOTAL SIZE", self.total_size)
+
+
+def _get_train_loader(cfg: Config, metadata):
     image_paths = metadata["sat_image_path"].tolist()
     mask_paths = metadata["mask_path"].tolist()
     print("Total samples in train: ", len(image_paths))
@@ -40,14 +65,28 @@ def _get_train_loader(cfg, metadata):
         image_paths=image_paths,
         mask_paths=mask_paths,
         mode="train",
+        device=get_device(cfg),
     )
+
+    if cfg.distributed:
+        sampler = DistributedSampler(
+            dataset,
+            num_replicas=torch.distributed.get_world_size(),
+            rank=torch.distributed.get_rank(),
+            shuffle=True,
+            seed=cfg.seed,
+        )
+    else:
+        sampler = None
+
     return DataLoader(
         dataset,
         batch_size=cfg.batch_size,
         num_workers=0,
-        shuffle=True,
+        shuffle=True if sampler is not None else None,
         collate_fn=collate_fn,
         drop_last=cfg.compile_model,  # Drop last batch if compiling model
+        sampler=sampler,
     )
 
 
@@ -61,13 +100,25 @@ def _get_valid_loader(cfg, metadata):
         image_paths=image_paths,
         mask_paths=mask_paths,
         mode="valid",
+        device=get_device(cfg=cfg),
     )
+
+    if cfg.distributed:
+        sampler = OrderedDistributedSampler(
+            dataset,
+            num_replicas=torch.distributed.get_world_size(),
+            rank=torch.distributed.get_rank(),
+        )
+    else:
+        sampler = SequentialSampler(dataset)
+
     return DataLoader(
         dataset,
         batch_size=cfg.batch_size,
         shuffle=False,
         num_workers=0,
         collate_fn=collate_fn,
+        sampler=sampler,
     )
 
 
@@ -258,34 +309,16 @@ def get_model(cfg):
         case _:
             raise ValueError(f"Unknown model type : {cfg.model_type}")
 
-    # if cfg.sync_batchnorm:
-    #     process_group = (
-    #         dist.new_group(list(range(torch.cuda.device_count())))
-    #         if dist.is_available() and dist.is_initialized()
-    #         else None
-    #     )
-    #     cfg.logger.info(f"Wrapping model with SyncBatchNorm for distributed process_group: {process_group}.")
-
-    #     model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(
-    #         model, process_group=list(range(torch.cuda.device_count()))
-    #     )
-
-    # if cfg.compile_model:
-    #     try:
-    #         cfg.logger.info("Compiling model for performance optimization.")
-    #         model.compile(mode="max-overtune")
-    #     except Exception as e:
-    #         cfg.logger.error(
-    #             f"Failed to compile model with error: {e}. Continuing without compilation."
-    #         )
-
     print(f"Total parameters : {human_format(count_parameters(model))}")
     return model
 
 
-def get_transforms(cfg, mode="train"):
+def get_transforms(device, patch_size, sub_batch_size, mode="train"):
     transforms = [
-        CustomLoadImaged(keys=["image", "label"], device=cfg.fabric.device),
+        CustomLoadImaged(
+            keys=["image", "label"],
+            device=device,
+        ),
         mt.NormalizeIntensityd(keys=["image"]),
     ]
 
@@ -294,8 +327,8 @@ def get_transforms(cfg, mode="train"):
             [
                 mt.RandCropByPosNegLabeld(
                     keys=["image", "label"],
-                    spatial_size=cfg.patch_size,
-                    num_samples=cfg.sub_batch_size,
+                    spatial_size=patch_size,
+                    num_samples=sub_batch_size,
                     pos=0.60,
                     neg=0.40,
                     label_key="label",
@@ -319,33 +352,3 @@ def get_transforms(cfg, mode="train"):
         )
 
     return transforms
-
-
-def save_model(fabric, model, cfg, step=None, iou_metric=None):
-    """
-    Saves the model state dictionary to the specified path and logs it to wandb
-    """
-
-    if not fabric.is_global_zero:
-        return
-
-    save_suffix = ""
-    if step is not None:
-        save_suffix = f"_step_{step}"
-    if iou_metric is not None:
-        save_suffix += f"_iou_{iou_metric:.4f}"
-
-    save_path = (
-        f"{cfg.model_save_path}/{cfg.model_type}_{cfg.backbone.value}{save_suffix}.pth"
-    )
-    fabric.save({"model": model}, save_path)
-
-    artificat = wandb.Artifact(
-        name=f"{cfg.model_type}_{cfg.backbone.value}{save_suffix}",
-        type="model",
-        description="Trained model for road extraction",
-    )
-    artificat.add_file(save_path)
-    wandb.log_artifact(artificat)
-
-    cfg.logger.info(f"Model saved at {save_path}")
