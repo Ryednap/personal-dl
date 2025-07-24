@@ -71,9 +71,6 @@ class Trainer:
 
         self.model.to(self.device)
         if self.cfg.distributed:
-            torch.cuda.set_device(self.rank)
-            torch.distributed.init_process_group(backend="nccl", init_method="env://")
-
             if self.cfg.sync_batchnorm:
                 print("[rank: %d] Applying sync-batchnorm")
                 self.model = nn.SyncBatchNorm.convert_sync_batchnorm(self.model)

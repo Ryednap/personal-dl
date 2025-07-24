@@ -15,7 +15,6 @@ from trainer import Trainer
 from logger import init_logger
 
 
-
 def _train_dispatch(
     world_size: int,
     exp_name: str,
@@ -72,6 +71,10 @@ def _train_dispatch(
 
 
 def train(cfg: Config, exp_name: str) -> None:
+
+    if cfg.distributed:
+        torch.cuda.set_device(utils.get_rank(cfg=cfg))
+        torch.distributed.init_process_group(backend="nccl", init_method="env://")
 
     utils.set_seed(cfg.seed)
 
