@@ -26,8 +26,12 @@ def _train_dispatch(
 
     if cfg.distributed:
         torch.cuda.set_device(rank)
-        torch.distributed.init_process_group(backend="nccl", init_method="env://")
-        
+        torch.distributed.init_process_group(
+            backend="nccl",
+            init_method="env://",
+            rank=rank,
+            world_size=torch.cuda.device_count(),
+        )
 
     utils.set_seed(seed=cfg.seed)
     rank = utils.get_rank(cfg)
@@ -100,7 +104,7 @@ def train(cfg: Config, exp_name: str) -> None:
 
     train_data = metadata.iloc[train_indices]
     valid_data = metadata.iloc[valid_indices]
-    
+
     # _train_dispatch(exp_name, cfg, train_data, valid_data)
 
     print("Spawning distributed training")
