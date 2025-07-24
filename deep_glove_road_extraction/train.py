@@ -24,9 +24,9 @@ def _train_dispatch(
 ):
 
     if cfg.distributed:
-        torch.cuda.set_device(utils.get_rank(cfg=cfg))
         torch.distributed.init_process_group(backend="nccl", init_method="env://")
         torch.distributed.new_group(np.arange(torch.cuda.device_count()))
+        torch.cuda.set_device(utils.get_rank(cfg=cfg))
 
     utils.set_seed(seed=cfg.seed)
     rank = utils.get_rank(cfg)
