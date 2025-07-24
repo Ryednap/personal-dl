@@ -25,6 +25,6 @@ class FlexibleUnetConfig(BaseConfig):
     enable_deep_supervision: bool = True
 
     def __post_init__(self):
-        super().__post_init__()
+        BaseConfig.__post_init__(self)
 
         self.sync_batchnorm = self.batch_size * self.sub_batch_size < 8
