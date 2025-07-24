@@ -23,6 +23,9 @@ class FlexibleUnetConfig(BaseConfig):
     disable_tqdm: bool = True
     compile_model: bool = False
     enable_deep_supervision: bool = True
+    distributed = True
 
     def __post_init__(self):
+        BaseConfig.__post_init__(self)
+
         self.sync_batchnorm = self.batch_size * self.sub_batch_size < 8
