@@ -28,9 +28,6 @@ def _train_dispatch(
         torch.cuda.set_device(rank)
         torch.distributed.init_process_group(
             backend="nccl",
-            init_method="env://",
-            rank=rank,
-            world_size=torch.cuda.device_count(),
         )
 
     utils.set_seed(seed=cfg.seed)
