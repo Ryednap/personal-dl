@@ -4,7 +4,7 @@ from models.flexible_unet import BackboneEnum
 
 cfg.loss_type = "focal_dice"
 cfg.model_type = "flexible-unet"
-cfg.backbone = BackboneEnum.EFFNET_B5
+cfg.backbone = BackboneEnum.EFFNET_B0
 
 cfg.lr = 0.005
 cfg.cache_rate = 0.01
