@@ -1,4 +1,5 @@
 import os
+import numpy as np
 import torch
 import torch.multiprocessing.spawn
 import torch.nn as nn
@@ -16,12 +17,17 @@ from logger import init_logger
 
 
 def _train_dispatch(
-    world_size: int,
     exp_name: str,
     cfg: Config,
     train_data: pd.DataFrame,
     val_data: pd.DataFrame,
 ):
+
+    if cfg.distributed:
+        torch.cuda.set_device(utils.get_rank(cfg=cfg))
+        torch.distributed.init_process_group(backend="nccl", init_method="env://")
+        torch.distributed.new_group(np.arange(torch.cuda.device_count()))
+
     utils.set_seed(seed=cfg.seed)
     rank = utils.get_rank(cfg)
 
@@ -71,10 +77,6 @@ def _train_dispatch(
 
 
 def train(cfg: Config, exp_name: str) -> None:
-
-    if cfg.distributed:
-        torch.cuda.set_device(utils.get_rank(cfg=cfg))
-        torch.distributed.init_process_group(backend="nccl", init_method="env://")
 
     utils.set_seed(cfg.seed)
 
