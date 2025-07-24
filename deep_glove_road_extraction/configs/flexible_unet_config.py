@@ -12,7 +12,7 @@ cfg.max_epochs = 35
 cfg.warmup_epochs = 3
 cfg.constant_epochs = 4
 
-cfg.precision = "bf16-mixed"
+# cfg.precision = "32"
 cfg.disable_tqdm = True
 cfg.compile_model = True
 cfg.enable_deep_supervision = True
