@@ -48,7 +48,7 @@ class Trainer:
 
         self._best_validation = 0.0
         self._total_iter = 0
-        self.train_loss_ema = ExponentialMovingAverage(alpha=0.25)
+        self.train_loss_ema = ExponentialMovingAverage(alpha=0.10)
 
         self.post_trans = mt.Compose(
             [
