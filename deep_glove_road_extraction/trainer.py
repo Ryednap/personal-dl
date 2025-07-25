@@ -85,7 +85,6 @@ class Trainer:
 
             for batch in self.train_loader:
                 self._total_iter += 1
-                pbar.update(1)
 
                 images = batch["input"]
                 labels = batch["label"]
