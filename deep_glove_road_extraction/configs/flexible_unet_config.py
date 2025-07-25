@@ -22,7 +22,7 @@ class FlexibleUnetConfig(BaseConfig):
     batch_size = 8 // torch.cuda.device_count()
 
     disable_tqdm: bool = False
-    compile_model: bool = False
+    compile_model: bool = True
     enable_deep_supervision: bool = True
     distributed = True
 
