@@ -10,7 +10,7 @@ class FlexibleUnetConfig(BaseConfig):
 
     model_type = "flexible-unet"
     loss_type = "focal_dice"
-    backbone: BackboneEnum = BackboneEnum.EFFNET_B0
+    backbone: BackboneEnum = BackboneEnum.EFFNET_B5
     pretrained: bool = True
 
     lr = 0.005
@@ -20,7 +20,7 @@ class FlexibleUnetConfig(BaseConfig):
     constant_epochs = 4
     batch_size = 4 // torch.cuda.device_count()
 
-    disable_tqdm: bool = True
+    disable_tqdm: bool = False
     compile_model: bool = False
     enable_deep_supervision: bool = True
     distributed = True
