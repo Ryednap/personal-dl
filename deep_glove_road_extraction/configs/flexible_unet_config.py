@@ -16,13 +16,13 @@ class FlexibleUnetConfig(BaseConfig):
 
     lr = 0.005
     cache_rate = 0.05
-    max_epochs = 35
-    warmup_epochs = 3
-    constant_epochs = 4
-    batch_size = 8 // torch.cuda.device_count()
+    max_epochs = 50
+    warmup_epochs = 4
+    constant_epochs = 6
+    batch_size = 4 // torch.cuda.device_count()
 
     disable_tqdm: bool = False
-    compile_model: bool = True
+    compile_model: bool = False
     enable_deep_supervision: bool = True
     distributed = True
 
