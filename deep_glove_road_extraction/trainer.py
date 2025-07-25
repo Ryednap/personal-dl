@@ -67,7 +67,7 @@ class Trainer:
 
         pbar = tqdm(
             range(len(self.train_loader) * self.cfg.max_epochs),
-            disable=self.cfg.disable_tqdm,
+            disable=self.cfg.disable_tqdm or not self.fabric.is_global_zero,
         )
         last_validation = "N/A"
 
