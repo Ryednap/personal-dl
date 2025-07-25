@@ -29,4 +29,4 @@ class FlexibleUnetConfig(BaseConfig):
     def __post_init__(self):
         BaseConfig.__post_init__(self)
 
-        self.sync_batchnorm = self.batch_size * self.sub_batch_size <= 8
+        self.sync_batchnorm = self.batch_size * self.sub_batch_size < 8
