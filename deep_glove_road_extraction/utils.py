@@ -31,6 +31,40 @@ def set_seed(seed=1234):
     torch.backends.cudnn.benchmark = True
 
 
+class ExponentialMovingAverage:
+    def __init__(self, alpha=0.1):
+        """
+        Initialize EMA tracker.
+
+        Args:
+            alpha (float): Smoothing factor between 0 and 1.
+                          Higher values give more weight to recent values.
+                          Typical values: 0.01-0.3
+        """
+        self.alpha = alpha
+        self.ema = None
+        self.count = 0
+
+    def collect(self, value):
+        """Collect a new loss value and update the EMA."""
+        if self.ema is None:
+            # Initialize with first value
+            self.ema = float(value)
+        else:
+            self.ema = self.alpha * float(value) + (1 - self.alpha) * self.ema
+
+        self.count += 1
+
+    def get(self):
+        """Get the current exponential moving average."""
+        return self.ema
+
+    def reset(self):
+        """Reset the EMA tracker."""
+        self.ema = None
+        self.count = 0
+
+
 class OrderedDistributedSampler(Sampler):
     def __init__(self, dataset, num_replicas=None, rank=None):
         if num_replicas is None:

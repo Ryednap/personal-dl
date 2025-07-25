@@ -14,7 +14,7 @@ from monai.utils.enums import BlendMode
 from monai.data import decollate_batch
 from monai.inferers.utils import sliding_window_inference
 
-from utils import set_seed
+from utils import set_seed, ExponentialMovingAverage
 from configs.basic_config import Config
 from plotting import visualize_batch_predictions_wandb
 
@@ -48,6 +48,7 @@ class Trainer:
 
         self._best_validation = 0.0
         self._total_iter = 0
+        self.train_loss_ema = ExponentialMovingAverage(alpha=0.25)
 
         self.post_trans = mt.Compose(
             [
@@ -99,11 +100,14 @@ class Trainer:
                 if self.scheduler is not None:
                     self.scheduler.step()
 
+                self.train_loss_ema.collect(loss.item())
+
                 if self.fabric.is_global_zero:
                     pbar.set_postfix(
                         {
                             "epoch": epoch + 1,
                             "loss": loss.item(),
+                            "ema_loss": self.train_loss_ema.get(),
                             "lr": self.optimizer.param_groups[0]["lr"],
                             "val_metric": last_validation,
                         }
@@ -122,11 +126,12 @@ class Trainer:
                         )
 
                     self.logger.info(
-                        "Epoch %d/%d, Iteration %d, Loss: %.4f, LR: %.6f",
+                        "Epoch %d/%d, Iteration %d, Loss: %.4f, EMALoss: %.4f, LR: %.6f",
                         epoch + 1,
                         self.cfg.max_epochs,
                         self._total_iter,
                         loss.item(),
+                        self.train_loss_ema.get(),
                         self.optimizer.param_groups[0]["lr"],
                     )
 
