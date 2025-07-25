@@ -15,7 +15,7 @@ class FlexibleUnetConfig(BaseConfig):
     precision = "bf16-mixed"
 
     lr = 0.005
-    cache_rate = 0.05
+    cache_rate = 0.04
     max_epochs = 50
     warmup_epochs = 4
     constant_epochs = 6
