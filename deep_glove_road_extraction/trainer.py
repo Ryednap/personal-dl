@@ -84,6 +84,7 @@ class Trainer:
             self.model.train()
 
             for batch in self.train_loader:
+                pbar.update(1)
                 self._total_iter += 1
 
                 images = batch["input"]
