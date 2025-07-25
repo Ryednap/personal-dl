@@ -77,7 +77,7 @@ def _get_train_loader(cfg: Config, metadata: pd.DataFrame, fabric: Fabric):
         dataset,
         batch_size=cfg.batch_size,
         num_workers=0,
-        shuffle=True if sampler is not None else None,
+        shuffle=True if sampler is None else None,
         collate_fn=collate_fn,
         drop_last=cfg.compile_model,  # Drop last batch if compiling model
         sampler=sampler,
