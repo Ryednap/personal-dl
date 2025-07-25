@@ -18,8 +18,7 @@ class FlexibleUnetConfig(BaseConfig):
     max_epochs = 35
     warmup_epochs = 3
     constant_epochs = 4
-    batch_size = 8 // torch.cuda.device_count()
-    sub_batch_size = 4
+    batch_size = 4 // torch.cuda.device_count()
 
     disable_tqdm: bool = True
     compile_model: bool = False
@@ -29,4 +28,4 @@ class FlexibleUnetConfig(BaseConfig):
     def __post_init__(self):
         BaseConfig.__post_init__(self)
 
-        self.sync_batchnorm = self.batch_size * self.sub_batch_size < 8
+        self.sync_batchnorm = self.batch_size * self.sub_batch_size <= 8
