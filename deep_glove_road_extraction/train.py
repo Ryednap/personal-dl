@@ -44,6 +44,10 @@ def _train_dispatch(
 
     # Setup model
     model = utils.get_model(cfg)
+    if cfg.compile_model:
+        print("[rank: %d] Compiling model", fabric.local_rank)
+        model.compile()
+        
     optimizer = utils.get_optimizer(cfg, model)
     model, optimizer = fabric.setup(model, optimizer)
 

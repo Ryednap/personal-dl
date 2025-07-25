@@ -61,10 +61,6 @@ class Trainer:
     def train(self):
         print("[rank: %d] Starting train loop" % (self.fabric.local_rank))
 
-        if self.cfg.compile_model:
-            print("[rank: %d] Compiling model", self.fabric.local_rank)
-            self.model.compile()
-
         pbar = tqdm(
             range(len(self.train_loader) * self.cfg.max_epochs),
             disable=self.cfg.disable_tqdm or not self.fabric.is_global_zero,
