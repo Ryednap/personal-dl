@@ -13,6 +13,15 @@ from trainer import Trainer
 from logger import init_logger
 
 
+def initialize_os_environ():
+    os.environ["OMP_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    os.environ["NUMEXPR_NUM_THREADS"] = "1"
+    os.environ["TORCH_DISTRIBUTED_BACKEND"] = "nccl"
+
+
 def _train_dispatch(
     fabric: Fabric,
     exp_name: str,
@@ -22,6 +31,7 @@ def _train_dispatch(
 ):
 
     utils.set_seed(seed=cfg.seed)
+    initialize_os_environ()
 
     logger = init_logger(f"[rank-{fabric.local_rank}]", fabric.is_global_zero)
 
@@ -54,14 +64,14 @@ def _train_dispatch(
         logger.info("Wandb Run initalized")
         run = wandb.init(
             project="deep-glove-road-extraction",
-            config=asdict(cfg),
+            config=cfg.to_dict(),
             name=exp_name,
             job_type="online",
         )
     else:
         run = None
 
-    logger.info("Starting training with precision: %s", fabric._precision)
+    logger.info("Starting training with precision: %s", fabric._precision.precision)
 
     trainer = Trainer(
         fabric=fabric,
@@ -82,13 +92,6 @@ def _train_dispatch(
 def train(cfg: Config, exp_name: str) -> None:
 
     utils.set_seed(cfg.seed)
-
-    os.environ["OMP_NUM_THREADS"] = "1"
-    os.environ["MKL_NUM_THREADS"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
-    os.environ["NUMEXPR_NUM_THREADS"] = "1"
-    os.environ["TORCH_DISTRIBUTED_BACKEND"] = "nccl"
 
     print("Reading metadata")
     metadata = pd.read_csv(os.path.join(cfg.data_dir, "metadata.csv"))

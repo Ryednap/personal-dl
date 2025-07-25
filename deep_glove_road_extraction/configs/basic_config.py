@@ -17,7 +17,6 @@ class Config:
 
     # input data properties
     seed: int
-    deterministic: bool
     train_ratio: float
     cache_rate: float
     path_size: Tuple[int, int]
@@ -45,6 +44,8 @@ class Config:
     backbone: Optional[str]
     pretrained: bool
 
+    def to_dict(self): ...
+
 
 @dataclass(slots=True, kw_only=True)
 class BaseConfig(Config):
@@ -54,7 +55,6 @@ class BaseConfig(Config):
     sync_batchnorm = False
 
     seed = 73
-    deterministic = False
     train_ratio = 0.80
     cache_rate = 0.10
     path_size = (416, 416)
@@ -94,3 +94,20 @@ class BaseConfig(Config):
             raise ValueError("model_type must be set")
         if self.loss_type is None:
             raise ValueError("loss_type must be set")
+
+    def to_dict(self):
+        """
+        Returns a dictionary of all config attributes (including inherited ones),
+        with their current values for this instance.
+        """
+        # Collect all attributes from the class and its parents
+        result = {}
+        for cls in self.__class__.__mro__:
+            if cls is object:
+                continue
+            for key, value in cls.__dict__.items():
+                if not key.startswith("_") and not callable(value):
+                    result[key] = getattr(self, key, value)
+        # Also include any instance attributes (in case of overrides)
+        result.update(self.__dict__)
+        return result
