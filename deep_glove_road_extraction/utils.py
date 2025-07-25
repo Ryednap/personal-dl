@@ -83,6 +83,30 @@ class OrderedDistributedSampler(Sampler):
 
         print("TOTAL SIZE", self.total_size)
 
+    def __iter__(self):
+        indices = list(range(len(self.dataset)))
+
+        # add extra samples to make it evenly divisible
+        indices += indices[: (self.total_size - len(indices))]
+        assert len(indices) == self.total_size
+
+        # subsample
+        indices = indices[
+            self.rank * self.num_samples : self.rank * self.num_samples
+            + self.num_samples
+        ]
+        print(
+            "SAMPLES",
+            self.rank * self.num_samples,
+            self.rank * self.num_samples + self.num_samples,
+        )
+        assert len(indices) == self.num_samples
+
+        return iter(indices)
+
+    def __len__(self):
+        return self.num_samples
+
 
 def _get_train_loader(cfg: Config, metadata: pd.DataFrame, fabric: Fabric):
     image_paths = metadata["sat_image_path"].tolist()

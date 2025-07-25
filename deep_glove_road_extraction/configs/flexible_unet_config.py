@@ -15,16 +15,16 @@ class FlexibleUnetConfig(BaseConfig):
     precision = "bf16-mixed"
 
     lr = 0.005
-    cache_rate = 0.04
-    max_epochs = 50
-    warmup_epochs = 4
-    constant_epochs = 6
+    cache_rate = 0.01
+    max_epochs = 40
+    warmup_epochs = 2
+    constant_epochs = 3
     batch_size = 4 // torch.cuda.device_count()
 
     disable_tqdm: bool = False
     compile_model: bool = False
     enable_deep_supervision: bool = True
-    distributed = True
+    distributed = False
 
     def __post_init__(self):
         BaseConfig.__post_init__(self)
