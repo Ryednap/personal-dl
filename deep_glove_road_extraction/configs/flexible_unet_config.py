@@ -12,6 +12,7 @@ class FlexibleUnetConfig(BaseConfig):
     loss_type = "focal_dice"
     backbone: BackboneEnum = BackboneEnum.EFFNET_B5
     pretrained: bool = True
+    precision = "bf16-mixed"
 
     lr = 0.005
     cache_rate = 0.01
