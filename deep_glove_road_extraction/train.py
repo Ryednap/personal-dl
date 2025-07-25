@@ -61,6 +61,8 @@ def _train_dispatch(
     else:
         run = None
 
+    logger.info("Starting training with precision: %s", fabric._precision)
+
     trainer = Trainer(
         fabric=fabric,
         cfg=cfg,
