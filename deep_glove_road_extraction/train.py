@@ -1,10 +1,7 @@
 import os
-import numpy as np
+from lightning import Fabric
 import torch
 import torch.multiprocessing.spawn
-import torch.nn as nn
-from torch.utils.data import DataLoader
-from torch.utils.data.distributed import DistributedSampler
 import random
 from dataclasses import asdict
 import pandas as pd
@@ -17,32 +14,33 @@ from logger import init_logger
 
 
 def _train_dispatch(
-    rank: int,
+    fabric: Fabric,
     exp_name: str,
     cfg: Config,
     train_data: pd.DataFrame,
     val_data: pd.DataFrame,
 ):
 
-    if cfg.distributed:
-        torch.cuda.set_device(rank)
-        torch.distributed.init_process_group(
-            backend="nccl",
-        )
-
     utils.set_seed(seed=cfg.seed)
-    rank = utils.get_rank(cfg)
 
-    logger = init_logger(name=f"rank-{rank}", is_rank_zero=rank == 0)
+    logger = init_logger(f"[rank-{fabric.local_rank}]", fabric.is_global_zero)
+
+    # Setup training data
+    train_loader = utils.get_loader(cfg, train_data, fabric=fabric, mode="train")
+    valid_loader = utils.get_loader(cfg, val_data, fabric=fabric, mode="valid")
+    train_loader, valid_loader = fabric.setup_dataloaders(
+        train_loader, valid_loader, use_distributed_sampler=False
+    )
+
+    # Setup model
     model = utils.get_model(cfg)
     optimizer = utils.get_optimizer(cfg, model)
+    model, optimizer = fabric.setup(model, optimizer)
+
     loss_fn = utils.get_loss_fn(cfg.loss_type)
 
     if cfg.enable_deep_supervision:
         loss_fn = utils.wrap_in_deep_supervision(loss_fn)
-
-    train_loader = utils.get_loader(cfg, train_data, mode="train")
-    val_loader = utils.get_loader(cfg, val_data, mode="valid")
 
     scheduler = utils.get_scheduler(
         optimizer,
@@ -52,7 +50,7 @@ def _train_dispatch(
         exp_gamma=cfg.exp_gamma,
     )
 
-    if utils.get_rank(cfg) == 0:
+    if fabric.is_global_zero:
         logger.info("Wandb Run initalized")
         run = wandb.init(
             project="deep-glove-road-extraction",
@@ -64,12 +62,13 @@ def _train_dispatch(
         run = None
 
     trainer = Trainer(
+        fabric=fabric,
         cfg=cfg,
         logger=logger,
         model=model,
         optimizer=optimizer,
         train_loader=train_loader,
-        valid_loader=val_loader,
+        valid_loader=valid_loader,
         loss_fn=loss_fn,
         scheduler=scheduler,
         wandb_run=run,
@@ -102,14 +101,11 @@ def train(cfg: Config, exp_name: str) -> None:
     train_data = metadata.iloc[train_indices]
     valid_data = metadata.iloc[valid_indices]
 
-    # _train_dispatch(exp_name, cfg, train_data, valid_data)
+    fabric = Fabric(
+        accelerator="cuda",
+        strategy="ddp_find_unused_true" if cfg.distributed else "auto",
+        devices="auto",
+        precision=cfg.precision,
+    )
 
-    print("Spawning distributed training")
-    if cfg.distributed:
-        torch.multiprocessing.spawn(
-            _train_dispatch,
-            args=(exp_name, cfg, train_data, valid_data),
-            nprocs=torch.cuda.device_count(),
-        )
-    else:
-        _train_dispatch(1, exp_name, cfg, train_data, valid_data)
+    fabric.launch(_train_dispatch, exp_name, cfg, train_data, valid_data)

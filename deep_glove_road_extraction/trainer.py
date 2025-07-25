@@ -1,11 +1,8 @@
 import logging
 import os
-import wandb
-import random
-import numpy as np
+from lightning import Fabric
 from tqdm import tqdm
-
-from typing import Callable, Optional
+from typing import Callable
 
 import torch
 import torch.nn as nn
@@ -25,6 +22,7 @@ from plotting import visualize_batch_predictions_wandb
 class Trainer:
     def __init__(
         self,
+        fabric: Fabric,
         cfg: Config,
         logger: logging.Logger,
         model: nn.Module,
@@ -38,6 +36,7 @@ class Trainer:
         scheduler=None,
     ):
         self.cfg = cfg
+        self.fabric = fabric
         self.model = model
         self.loss_fn = loss_fn
         self.optimizer = optimizer
@@ -46,13 +45,6 @@ class Trainer:
         self.scheduler = scheduler
         self.wandb_run = wandb_run
         self.logger = logger
-
-        self.mixed_precision = cfg.precision == "32-mixed"
-        self.bf16 = cfg.precision == "bf16-mixed"
-
-        self.rank = torch.distributed.get_rank() if cfg.distributed else 0
-        self.world_size = torch.distributed.get_world_size() if cfg.distributed else 1
-        self.device = "cuda:%d" % self.rank
 
         self._best_validation = 0.0
         self._total_iter = 0
@@ -65,35 +57,12 @@ class Trainer:
             ]
         )
 
-        self._setup()
-
-    def _setup(self):
-
-        self.model.to(self.device)
-        if self.cfg.distributed:
-            if self.cfg.sync_batchnorm:
-                print("[rank: %d] Applying sync-batchnorm")
-                self.model = nn.SyncBatchNorm.convert_sync_batchnorm(self.model)
-
-            print("[rank: %d] Wrapping the model in Native DDP", self.rank)
-            self.model = nn.parallel.DistributedDataParallel(
-                self.model,
-                device_ids=[self.rank],
-                output_device=self.rank,
-                find_unused_parameters=True,
-            )
-
     def train(self):
-        print("[rank: %d] Starting train loop" % (self.rank))
+        print("[rank: %d] Starting train loop" % (self.fabric.local_rank))
 
         if self.cfg.compile_model:
-            print("[rank: %d] Compiling model", self.rank)
+            print("[rank: %d] Compiling model", self.fabric.local_rank)
             self.model.compile()
-
-        if self.mixed_precision:
-            scaler = torch.GradScaler()
-        else:
-            scaler = None
 
         pbar = tqdm(
             range(len(self.train_loader) * self.cfg.max_epochs),
@@ -103,18 +72,13 @@ class Trainer:
 
         ## Traing loop starts here
         for epoch in range(self.cfg.max_epochs):
-            set_seed(self.cfg.seed + epoch + self.rank)
+            set_seed(self.cfg.seed + epoch + self.fabric.local_rank)
 
             if self.cfg.distributed:
                 self.train_loader.sampler.set_epoch(epoch)
 
-            if self.rank == 0:
-                self.logger.info(
-                    "[rank: %d] Starting epoch %d/%d",
-                    self.rank,
-                    epoch + 1,
-                    self.cfg.max_epochs,
-                )
+            if self.fabric.is_global_zero:
+                self.logger.info("Starting epoch %d/%d", epoch + 1, self.cfg.max_epochs)
 
             self.model.train()
 
@@ -122,39 +86,20 @@ class Trainer:
                 self._total_iter += 1
                 pbar.update(1)
 
-                images = batch["input"].to(self.device)
-                labels = batch["label"].to(self.device)
+                images = batch["input"]
+                labels = batch["label"]
 
                 self.optimizer.zero_grad()
 
-                if self.mixed_precision:
-                    with torch.autocast("cuda"):
-                        output = self.model(images)
-                        loss = self.loss_fn(output, labels)
-                elif self.bf16:
-                    with torch.autocast("cuda", dtype=torch.bfloat16):
-                        output = self.model(images)
-                        loss = self.loss_fn(output, labels)
-                else:
-                    output = self.model(images)
-                    loss = self.loss_fn(output, labels)
-
-                if scaler is not None:
-                    scaler.scale(loss).backward()
-                    scaler.step(self.optimizer)
-                    scaler.update()
-                else:
-                    loss.backward()
-                    self.optimizer.step()
-
-                if self.cfg.distributed:
-                    torch.cuda.synchronize()
+                output = self.model(images)
+                loss = self.loss_fn(output, labels)
+                self.fabric.backward(loss)
+                self.optimizer.step()
 
                 if self.scheduler is not None:
                     self.scheduler.step()
 
-                if self.rank == 0:
-
+                if self.fabric.is_global_zero:
                     pbar.set_postfix(
                         {
                             "epoch": epoch + 1,
@@ -177,8 +122,7 @@ class Trainer:
                         )
 
                     self.logger.info(
-                        "[rank: %d] Epoch %d/%d, Iteration %d, Loss: %.4f, LR: %.6f",
-                        self.rank,
+                        "Epoch %d/%d, Iteration %d, Loss: %.4f, LR: %.6f",
                         epoch + 1,
                         self.cfg.max_epochs,
                         self._total_iter,
@@ -187,7 +131,7 @@ class Trainer:
                     )
 
             validation_dict = self.validate()
-            if self.rank == 0:
+            if self.fabric.is_global_zero:
                 ## Validation handling logic sits here customize it as per your needs
 
                 last_validation = validation_dict["iou_metric"]
@@ -196,29 +140,20 @@ class Trainer:
                     self.wandb_run.log(validation_dict, step=self._total_iter)
 
                 self.logger.info(
-                    "[rank: %d] Epoch: %d, validation_result: %s",
-                    self.rank,
-                    epoch + 1,
-                    validation_dict,
+                    "Epoch: %d, validation_result: %s", epoch + 1, validation_dict
                 )
 
                 if last_validation > self._best_validation:
                     self._best_validation = last_validation
                     self.logger.info(
-                        "[rank: %d] Epoch: %d New best validation score: %.4f",
-                        self.rank,
+                        "Epoch: %d New best validation score: %.4f",
                         epoch + 1,
                         self._best_validation,
                     )
 
                     # NOTE: Currently saving only the best model
-                    model_to_save = (
-                        self.model.module
-                        if hasattr(self.model, "module")
-                        else self.model
-                    )
                     torch.save(
-                        model_to_save.state_dict(),
+                        self.model.state_dict(),
                         os.path.join(self.cfg.model_save_path, "best_model.pth"),
                     )
 
@@ -228,27 +163,8 @@ class Trainer:
                         )
 
             if self.cfg.distributed:
-                torch.distributed.barrier()
+                self.fabric.barrier()
 
-    def _validation_iter(self, images, labels, dice_metric, iou_metric):
-        outputs = sliding_window_inference(
-            inputs=images,
-            roi_size=self.cfg.val_patch_size,
-            sw_batch_size=32,
-            predictor=self.model,
-            overlap=0.25,
-            mode=BlendMode.GAUSSIAN,
-            sw_device=self.device,
-            device=self.device,
-        )  # type: ignore
-
-        outputs: list[torch.Tensor] = [self.post_trans(item) for item in decollate_batch(outputs)]  # type: ignore
-        dice_metric(outputs, labels)
-        iou_metric(outputs, labels)
-
-        return outputs
-
-    @torch.no_grad()
     def validate(self):
 
         self.model.eval()
@@ -263,24 +179,26 @@ class Trainer:
             reduction="mean",
         )
 
-        outputs = None
-        for batch in self.valid_loader:
-            images = batch["input"].to(self.device)
-            labels = batch["label"].to(self.device)
+        outputs = []
+        with torch.no_grad():
+            for batch in self.valid_loader:
+                images = batch["input"]
+                labels = batch["label"]
 
-            if self.mixed_precision:
-                with torch.autocast("cuda"):
-                    outputs = self._validation_iter(
-                        images, labels, dice_metric, iou_metric
-                    )
+                outputs = sliding_window_inference(
+                    inputs=images,
+                    roi_size=self.cfg.val_patch_size,
+                    sw_batch_size=32,
+                    predictor=self.model,
+                    overlap=0.25,
+                    mode=BlendMode.GAUSSIAN,
+                    sw_device=self.fabric.device,
+                    device=self.fabric.device,
+                )  # type: ignore
 
-            elif self.bf16:
-                with torch.autocast("cuda", dtype=torch.bfloat16):
-                    outputs = self._validation_iter(
-                        images, labels, dice_metric, iou_metric
-                    )
-            else:
-                outputs = self._validation_iter(images, labels, dice_metric, iou_metric)
+                outputs: list[torch.Tensor] = [self.post_trans(item) for item in decollate_batch(outputs)]  # type: ignore
+                dice_metric(outputs, labels)
+                iou_metric(outputs, labels)
 
         aggregate_dice_metric = dice_metric.aggregate()
         aggregate_iou_metric = iou_metric.aggregate()
@@ -291,7 +209,7 @@ class Trainer:
         assert torch.is_tensor(aggregate_dice_metric)
         assert torch.is_tensor(aggregate_iou_metric)
 
-        if self.rank == 0 and self.wandb_run is not None:
+        if self.fabric.is_global_zero and self.wandb_run is not None:
             visualize_batch_predictions_wandb(
                 name="validation_batch",
                 run=self.wandb_run,

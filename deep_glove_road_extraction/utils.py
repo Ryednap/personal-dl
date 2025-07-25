@@ -1,7 +1,9 @@
 import math
 import os
 import random
+from lightning import Fabric
 import numpy as np
+import pandas as pd
 import wandb
 import torch
 import torch.nn.functional as F
@@ -29,14 +31,6 @@ def set_seed(seed=1234):
     torch.backends.cudnn.benchmark = True
 
 
-def get_rank(cfg):
-    return torch.distributed.get_rank() if cfg.distributed else 0
-
-
-def get_device(cfg):
-    return f"cuda:{get_rank(cfg)}"
-
-
 class OrderedDistributedSampler(Sampler):
     def __init__(self, dataset, num_replicas=None, rank=None):
         if num_replicas is None:
@@ -56,7 +50,7 @@ class OrderedDistributedSampler(Sampler):
         print("TOTAL SIZE", self.total_size)
 
 
-def _get_train_loader(cfg: Config, metadata):
+def _get_train_loader(cfg: Config, metadata: pd.DataFrame, fabric: Fabric):
     image_paths = metadata["sat_image_path"].tolist()
     mask_paths = metadata["mask_path"].tolist()
     print("Total samples in train: ", len(image_paths))
@@ -65,14 +59,14 @@ def _get_train_loader(cfg: Config, metadata):
         image_paths=image_paths,
         mask_paths=mask_paths,
         mode="train",
-        device=get_device(cfg),
+        device=fabric.device,
     )
 
     if cfg.distributed:
         sampler = DistributedSampler(
             dataset,
-            num_replicas=torch.distributed.get_world_size(),
-            rank=torch.distributed.get_rank(),
+            num_replicas=fabric.world_size,
+            rank=fabric.local_rank,
             shuffle=True,
             seed=cfg.seed,
         )
@@ -90,7 +84,7 @@ def _get_train_loader(cfg: Config, metadata):
     )
 
 
-def _get_valid_loader(cfg, metadata):
+def _get_valid_loader(cfg: Config, metadata: pd.DataFrame, fabric: Fabric):
     image_paths = metadata["sat_image_path"].tolist()
     mask_paths = metadata["mask_path"].tolist()
     print("Total samples in validation: ", len(mask_paths))
@@ -100,14 +94,14 @@ def _get_valid_loader(cfg, metadata):
         image_paths=image_paths,
         mask_paths=mask_paths,
         mode="valid",
-        device=get_device(cfg=cfg),
+        device=fabric.device,
     )
 
     if cfg.distributed:
         sampler = OrderedDistributedSampler(
             dataset,
-            num_replicas=torch.distributed.get_world_size(),
-            rank=torch.distributed.get_rank(),
+            num_replicas=fabric.world_size,
+            rank=fabric.local_rank,
         )
     else:
         sampler = SequentialSampler(dataset)
@@ -122,13 +116,28 @@ def _get_valid_loader(cfg, metadata):
     )
 
 
-def get_loader(cfg, metadata, mode="train"):
+def get_loader(cfg: Config, metadata: pd.DataFrame, fabric: Fabric, mode="train"):
+    """Returns DataLoader based on suitable configuration.
+    It handles distributed training automatically
+
+    Args:
+        cfg (Config): experiment configuration
+        metadata (pandas.DataFrame): metadata to be used to intiialize data
+        fabric (Fabric): Lightning Fabric instance.
+        mode (str, optional):. Defaults to "train".
+
+    Raises:
+        ValueError: On Unknown mode
+
+    Returns:
+        DataLoader: Pytorch dataloader
+    """
 
     match mode:
         case "train":
-            return _get_train_loader(cfg, metadata)
+            return _get_train_loader(cfg, metadata, fabric)
         case "valid":
-            return _get_valid_loader(cfg, metadata)
+            return _get_valid_loader(cfg, metadata, fabric)
         case _:
             raise ValueError(f"Unknown mode: {mode}. Use 'train', 'valid', or 'test'.")
 

@@ -1,9 +1,8 @@
 import logging
 
 
-
 def init_logger(name: str, is_rank_zero: bool = True) -> logging.Logger:
-    
+
     if is_rank_zero:
         logger = logging.getLogger(name=name)
         logger.setLevel(logging.INFO)
@@ -14,7 +13,8 @@ def init_logger(name: str, is_rank_zero: bool = True) -> logging.Logger:
         stream_handler = logging.StreamHandler()
         stream_handler.setFormatter(
             logging.Formatter(
-                "%(asctime)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+                "%(asctime)s - %(name)s - %(levelname)s - \t%(message)s",
+                datefmt="%Y-%m-%d %H:%M:%S",
             )
         )
         logger.addHandler(stream_handler)

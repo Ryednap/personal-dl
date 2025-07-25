@@ -13,3 +13,4 @@ class MonaiNetConfig(BaseConfig):
     
     batch_size = 1
     sub_batch_size = 2
+    precision = "bf16-mixed"

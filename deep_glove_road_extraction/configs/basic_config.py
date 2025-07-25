@@ -39,7 +39,7 @@ class Config:
     exp_gamma: float
     enable_deep_supervision: bool
     compile_model: bool
-    precision: Literal["32", "32-mixed", "bf16-mixed"]
+    precision: Literal["32", "16-mixed", "bf16-mixed"]
     model_type: Optional[str]
     loss_type: Optional[str]
     backbone: Optional[str]
