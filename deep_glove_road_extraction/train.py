@@ -103,7 +103,7 @@ def train(cfg: Config, exp_name: str) -> None:
 
     fabric = Fabric(
         accelerator="cuda",
-        strategy="ddp_find_unused_parameter_true" if cfg.distributed else "auto",
+        strategy="ddp_find_unused_parameters_true" if cfg.distributed else "auto",
         devices="auto",
         precision=cfg.precision,
     )
