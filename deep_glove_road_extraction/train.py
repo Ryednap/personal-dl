@@ -45,6 +45,8 @@ def _train_dispatch(
     # Setup model
     model = utils.get_model(cfg)
     if cfg.compile_model:
+        
+        torch._dynamo.config.suppress_errors = True
         print("[rank: %d] Compiling model", fabric.local_rank)
         model.compile()
         
