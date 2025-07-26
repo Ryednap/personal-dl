@@ -3,7 +3,7 @@ import os
 from lightning import Fabric
 from tqdm import tqdm
 from typing import Callable, Optional
-from wandb import Run
+from wandb.wandb_run import Run
 
 import torch
 import torch.nn as nn
@@ -191,7 +191,7 @@ class Trainer:
                 outputs = sliding_window_inference(
                     inputs=images,
                     roi_size=self.cfg.val_patch_size,
-                    sw_batch_size=32,
+                    sw_batch_size=64,
                     predictor=self.model,
                     overlap=0.25,
                     mode=BlendMode.GAUSSIAN,
