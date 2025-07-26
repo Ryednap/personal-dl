@@ -9,7 +9,7 @@ from models.flexible_unet import BackboneEnum
 class FlexibleUnetConfig(BaseConfig):
 
     model_type = "flexible-unet"
-    loss_type = "focal_dice"
+    loss_type = "focal_iou"
     backbone: BackboneEnum = BackboneEnum.EFFNET_B5
     pretrained: bool = True
     precision = "bf16-mixed"
@@ -22,7 +22,7 @@ class FlexibleUnetConfig(BaseConfig):
     batch_size = 4 // torch.cuda.device_count()
 
     disable_tqdm: bool = False
-    compile_model: bool = False
+    compile_model: bool = True
     enable_deep_supervision: bool = True
     distributed = False
 

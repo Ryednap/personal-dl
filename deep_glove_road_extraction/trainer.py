@@ -2,7 +2,8 @@ import logging
 import os
 from lightning import Fabric
 from tqdm import tqdm
-from typing import Callable
+from typing import Callable, Optional
+from wandb import Run
 
 import torch
 import torch.nn as nn
@@ -32,7 +33,7 @@ class Trainer:
         loss_fn: Callable[
             [torch.Tensor | list[torch.Tensor], torch.Tensor], torch.Tensor
         ],
-        wandb_run=None,
+        wandb_run: Optional[Run] = None,
         scheduler=None,
     ):
         self.cfg = cfg
@@ -54,7 +55,7 @@ class Trainer:
             [
                 mt.Activations(sigmoid=True),
                 mt.AsDiscrete(threshold=0.5),
-                mt.RemoveSmallObjects(min_size=64, connectivity=2),
+                mt.RemoveSmallObjects(min_size=48, connectivity=2),
             ]
         )
 
@@ -160,7 +161,8 @@ class Trainer:
 
                     if self.wandb_run is not None:
                         self.wandb_run.save(
-                            os.path.join(self.cfg.model_save_path, "best_model.pth")
+                            os.path.join(self.cfg.model_save_path, "best_model.pth"),
+                            policy="now",
                         )
 
             if self.cfg.distributed:

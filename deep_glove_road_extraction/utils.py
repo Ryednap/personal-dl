@@ -304,6 +304,38 @@ def wrap_in_deep_supervision(loss_fn):
     return wrapper_loss_fn
 
 
+def _soft_iou_loss(output, label, reduction="mean"):
+    sigmoid_output = torch.sigmoid(output)
+
+    # Flatten spatial dimensions, keep batch dimension
+    sigmoid_output = sigmoid_output.view(sigmoid_output.size(0), -1)
+    label = label.view(label.size(0), -1)
+
+    # Calculate IoU per sample in batch
+    intersection = torch.sum(sigmoid_output * label, dim=1)
+    union = torch.sum(sigmoid_output + label - sigmoid_output * label, dim=1)
+
+    # IoU similarity
+    iou = intersection / (union + 1e-5)
+
+    # Convert to loss (1 - IoU)
+    loss = 1 - iou
+
+    if reduction == "mean":
+        return loss.mean()
+    elif reduction == "sum":
+        return loss.sum()
+    else:  # reduction == "none"
+        return loss
+
+
+def _soft_iou_focal_loss(output, label, reduction="mean"):
+    iou_loss = _soft_iou_loss(output, label, reduction=reduction)
+    focal_loss = FocalLoss(reduction=reduction)(output, label)
+
+    return iou_loss + focal_loss
+
+
 def get_loss_fn(loss_type):
     match loss_type:
         case "bce":
@@ -318,6 +350,9 @@ def get_loss_fn(loss_type):
             )
         case "focal_dice":
             return DiceFocalLoss(sigmoid=True, reduction="mean")
+
+        case "focal_iou":
+            return _soft_iou_focal_loss
         case _:
             raise ValueError(f"Unknown loss type : {loss_type}")
 
