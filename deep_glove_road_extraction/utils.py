@@ -349,7 +349,7 @@ def get_loss_fn(loss_type):
                 sigmoid=True, reduction="mean", lambda_ce=0.60, lambda_dice=0.40
             )
         case "focal_dice":
-            return DiceFocalLoss(sigmoid=True, reduction="mean")
+            return DiceFocalLoss(sigmoid=True, reduction="mean", lambda_focal=0.40, lambda_dice=0.60)
 
         case "focal_iou":
             return _soft_iou_focal_loss

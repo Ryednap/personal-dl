@@ -9,8 +9,8 @@ from models.flexible_unet import BackboneEnum
 class FlexibleUnetConfig(BaseConfig):
 
     model_type = "flexible-unet"
-    loss_type = "focal_iou"
-    backbone: BackboneEnum = BackboneEnum.EFFNET_B5
+    loss_type = "focal_dice"
+    backbone: BackboneEnum = BackboneEnum.EFFNET_B7
     pretrained: bool = True
     precision = "bf16-mixed"
 
