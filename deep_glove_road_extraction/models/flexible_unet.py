@@ -2,6 +2,7 @@ from enum import StrEnum
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.distributions import Beta
 
 from monai.networks.nets.flexible_unet import (
     SegmentationHead,
@@ -135,7 +136,6 @@ class FlexibleUnet(nn.Module):
     def forward(self, x: torch.Tensor):
 
         encoder_outputs = self.encoder(x)
-
         decoder_outputs = self.decoder(encoder_outputs, self.num_skips)
 
         mid_features = decoder_outputs[1:-1]

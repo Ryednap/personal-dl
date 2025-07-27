@@ -20,6 +20,7 @@ class FlexibleUnetConfig(BaseConfig):
     warmup_epochs = 2
     constant_epochs = 3
     batch_size = 4 // torch.cuda.device_count()
+    use_mixup = True
 
     disable_tqdm: bool = False
     compile_model: bool = True

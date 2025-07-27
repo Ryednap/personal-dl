@@ -377,8 +377,8 @@ def _get_monai_model():
         spatial_dims=2,
         in_channels=3,
         out_channels=1,
-        channels=(32, 64, 128, 256, 512, 1024),
-        strides=(2, 2, 2, 2, 2),
+        channels=(32, 64, 128, 256, 512),
+        strides=(2, 2, 2, 2),
         num_res_units=2,
         norm="BATCH",
         bias=False,
@@ -406,6 +406,14 @@ def get_model(cfg):
                 out_channels=1,
                 decoder_channels=(512, 256, 128, 64, 32),
                 backbone=cfg.backbone,
+                pretrained=cfg.pretrained,
+            )
+        case "timm-unet":
+            from models.timm_unet import TimmUnet
+
+            model = TimmUnet(
+                in_channels=3,
+                out_channels=1,
                 pretrained=cfg.pretrained,
             )
         case _:

@@ -44,7 +44,7 @@ class CustomDataset(Dataset):
             for image_path, mask_path in zip(image_paths, mask_paths)
         ]
 
-        patch_size = cfg.val_patch_size if mode == "valid" else cfg.path_size
+        patch_size = cfg.val_patch_size if mode == "valid" else cfg.patch_size
         transforms = utils.get_transforms(
             device=device,
             patch_size=patch_size,

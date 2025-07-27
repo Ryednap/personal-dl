@@ -19,10 +19,11 @@ class Config:
     seed: int
     train_ratio: float
     cache_rate: float
-    path_size: Tuple[int, int]
+    patch_size: Tuple[int, int]
     val_patch_size: Tuple[int, int]
     batch_size: int
     sub_batch_size: int
+    use_mixup: bool
 
     # data directories
     data_dir: str
@@ -57,10 +58,11 @@ class BaseConfig(Config):
     seed = 73
     train_ratio = 0.80
     cache_rate = 0.10
-    path_size = (416, 416)
+    patch_size = (416, 416)
     val_patch_size = (448, 448)
     batch_size = 4
     sub_batch_size = 8
+    use_mixup = False
 
     data_dir = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "../deep-glove-road-extraction"

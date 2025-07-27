@@ -18,6 +18,7 @@ from monai.inferers.utils import sliding_window_inference
 from utils import set_seed, ExponentialMovingAverage
 from configs.basic_config import Config
 from plotting import visualize_batch_predictions_wandb
+from models.mixup import Mixup
 
 
 class Trainer:
@@ -59,6 +60,11 @@ class Trainer:
             ]
         )
 
+        if cfg.use_mixup:
+            self.mixup = Mixup(alpha=1.0)
+        else:
+            self.mixup = None
+
     def train(self):
         print("[rank: %d] Starting train loop" % (self.fabric.local_rank))
 
@@ -86,6 +92,9 @@ class Trainer:
 
                 images = batch["input"]
                 labels = batch["label"]
+
+                if self.mixup is not None:
+                    images, labels = self.mixup(images, labels)
 
                 self.optimizer.zero_grad()
 
