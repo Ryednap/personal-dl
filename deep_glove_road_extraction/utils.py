@@ -435,30 +435,31 @@ def get_transforms(device, patch_size, sub_batch_size, mode="train"):
     if mode == "train":
         transforms.extend(
             [
-                mt.RandCropByPosNegLabeld(
+                mt.RandSpatialCropSamplesd(
                     keys=["image", "label"],
-                    spatial_size=patch_size,
+                    roi_size=patch_size,
                     num_samples=sub_batch_size,
-                    pos=0.60,
-                    neg=0.40,
-                    label_key="label",
+                    lazy=True,
                 ),
                 mt.RandFlipd(
                     keys=["image", "label"],
                     prob=0.5,
                     spatial_axis=0,
+                    lazy=True,
                 ),
                 mt.RandFlipd(
                     keys=["image", "label"],
                     prob=0.5,
                     spatial_axis=1,
+                    lazy=True,
                 ),
                 mt.RandRotate90d(
                     keys=["image", "label"],
                     prob=0.5,
                     spatial_axes=(0, 1),
+                    lazy=True,
                 ),
-            ]
+            ],
         )
 
     return transforms

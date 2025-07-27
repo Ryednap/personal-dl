@@ -20,11 +20,12 @@ class TimmUnetConfig(BaseConfig):
     max_epochs = 40
     warmup_epochs = 2
     constant_epochs = 3
-    batch_size = 8 // torch.cuda.device_count()
+    batch_size = 4 // torch.cuda.device_count()
+    sub_batch_size = 16
     use_mixup = True
 
     disable_tqdm: bool = False
-    compile_model: bool = False
+    compile_model: bool = True
     enable_deep_supervision: bool = True
     distributed = False
 
