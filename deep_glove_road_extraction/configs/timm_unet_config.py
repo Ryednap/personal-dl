@@ -17,9 +17,9 @@ class TimmUnetConfig(BaseConfig):
 
     lr = 0.005
     cache_rate = 0.01
-    max_epochs = 40
-    warmup_epochs = 2
-    constant_epochs = 3
+    max_epochs = 50
+    warmup_epochs = 3
+    constant_epochs = 7
     batch_size = 6 // torch.cuda.device_count()
     sub_batch_size = 16
     use_mixup = True

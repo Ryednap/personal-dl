@@ -56,7 +56,7 @@ class TimmUnet(nn.Module):
         super().__init__()
 
         self.encoder = timm.create_model(
-            model_name="timm/swinv2_tiny_window16_256.ms_in1k",
+            model_name="timm/maxxvit_rmlp_small_rw_256.sw_in1k",
             pretrained=pretrained,
             features_only=True,
             num_classes=1,
@@ -69,7 +69,7 @@ class TimmUnet(nn.Module):
 
         # --- build Decoder ---
         encoder_channels = [in_channels] + encoder_channels
-        decoder_channels = (768, 384, 192, 96)
+        decoder_channels = (768, 384, 192, 96, 96)
         self.decoder = PatchedUnetDecoder(
             spatial_dims=2,
             encoder_channels=encoder_channels,
@@ -99,11 +99,6 @@ class TimmUnet(nn.Module):
     def forward(self, x: torch.Tensor):
 
         encoder_outputs = self.encoder(x)
-        
-
-        for i in range(len(encoder_outputs)):
-            encoder_outputs[i] = encoder_outputs[i].permute(0, 3, 1, 2)
-
         decoder_outputs = self.decoder(encoder_outputs, self.num_skips)
 
         mid_features = decoder_outputs[1:-1]
